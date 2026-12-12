@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Helvetica Neue, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#146C43"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8A4B08"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="620" fill="#F8FAFC" rx="12"/>
+  <text x="560" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">Stvarno izvedena arhitektura sustava Prolaz · ALPR laboratorij (macOS arm64, offline)</text>
+
+  <!-- Layer 1: Input & Vision -->
+  <rect x="24" y="54" width="1072" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="40" y="76" font-size="13" font-weight="700" fill="#175CD3">1. SLOJ AKVIZICIJE I RAČUNALNOG VIDA (odvojene QThread niti — originalni BGR kadar)</text>
+
+  <rect x="44" y="92" width="210" height="84" rx="8" fill="#EFF6FF" stroke="#175CD3" stroke-width="1.5"/>
+  <text x="149" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">CaptureWorker</text>
+  <text x="149" y="133" text-anchor="middle" font-size="11" fill="#334155">CameraSource (AVFoundation)</text>
+  <text x="149" y="149" text-anchor="middle" font-size="11" fill="#334155">VideoFileSource / ImageFileSource</text>
+  <text x="149" y="165" text-anchor="middle" font-size="10" fill="#64748B">read-only FramePacket (BGR)</text>
+
+  <line x1="254" y1="134" x2="294" y2="134" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="296" y="92" width="188" height="84" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="390" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">LatestFrameBuffer</text>
+  <text x="390" y="136" text-anchor="middle" font-size="11" fill="#334155">Kapacitet = 1 kadar</text>
+  <text x="390" y="152" text-anchor="middle" font-size="11" fill="#334155">Prepisuje starije kadrove</text>
+  <text x="390" y="168" text-anchor="middle" font-size="10" fill="#64748B">broji dropped_frames</text>
+
+  <line x1="484" y1="134" x2="524" y2="134" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="526" y="92" width="318" height="84" rx="8" fill="#EFF6FF" stroke="#175CD3" stroke-width="1.5"/>
+  <text x="685" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">InferenceWorker · LocalFastAlprEngine</text>
+  <text x="685" y="133" text-anchor="middle" font-size="11" fill="#334155">Detektor: YoloV9Detector (384, ONNX CPU)</text>
+  <text x="685" y="149" text-anchor="middle" font-size="11" fill="#334155">OCR: LicensePlateRecognizer (CCT-S / XS v2)</text>
+  <text x="685" y="165" text-anchor="middle" font-size="10" fill="#64748B">ROI transformacija · quality_flags · čuva None score</text>
+
+  <line x1="844" y1="134" x2="884" y2="134" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="886" y="92" width="190" height="84" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="981" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">ModelStore (offline)</text>
+  <text x="981" y="135" text-anchor="middle" font-size="11" fill="#334155">models.lock.json (SHA-256)</text>
+  <text x="981" y="151" text-anchor="middle" font-size="11" fill="#334155">AppSupport/.../models/</text>
+  <text x="981" y="167" text-anchor="middle" font-size="10" fill="#64748B">bez skrivenog preuzimanja</text>
+
+  <!-- Arrow down from Vision to Domain -->
+  <line x1="685" y1="176" x2="685" y2="216" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 2: Domain & Persistence -->
+  <rect x="24" y="218" width="1072" height="196" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="40" y="240" font-size="13" font-weight="700" fill="#146C43">2. DOMENSKI SLOJ I TRANSAKCIJSKA POHRANA (DomainCoordinator — jedini vlasnik SQLite baze)</text>
+
+  <rect x="44" y="256" width="235" height="140" rx="8" fill="#ECFDF5" stroke="#146C43" stroke-width="1.5"/>
+  <text x="161" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Praćenje i konsenzus</text>
+  <text x="161" y="298" text-anchor="middle" font-size="11" fill="#334155">• IoU PlateTracker (≥ 0.30)</text>
+  <text x="161" y="315" text-anchor="middle" font-size="11" fill="#334155">• TemporalConsensus (≥5 glasova,</text>
+  <text x="161" y="330" text-anchor="middle" font-size="11" fill="#334155">  ≥75 % slaganje, ≥400 ms raspon)</text>
+  <text x="161" y="347" text-anchor="middle" font-size="11" fill="#334155">• 1 kadar = najviše 1 glas</text>
+  <text x="161" y="364" text-anchor="middle" font-size="11" fill="#334155">• EpisodeManager (cooldown 5 s)</text>
+  <text x="161" y="382" text-anchor="middle" font-size="10" fill="#64748B">Normalizacija: HR_DEMO / LATIN_GENERAL</text>
+
+  <line x1="279" y1="326" x2="315" y2="326" stroke="#146C43" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <rect x="317" y="256" width="245" height="140" rx="8" fill="#ECFDF5" stroke="#146C43" stroke-width="1.5"/>
+  <text x="439" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">AccessService + Outbox</text>
+  <text x="439" y="298" text-anchor="middle" font-size="11" fill="#334155">• Strogo točno podudaranje ključa</text>
+  <text x="439" y="315" text-anchor="middle" font-size="11" fill="#334155">• Provjera enabled / valid_from-until</text>
+  <text x="439" y="332" text-anchor="middle" font-size="11" fill="#334155">• Atomarna transakcija: event + command</text>
+  <text x="439" y="349" text-anchor="middle" font-size="11" fill="#334155">• UNIQUE(episode_key) štiti duplikate</text>
+  <text x="439" y="366" text-anchor="middle" font-size="11" fill="#334155">• OutboxDispatcher (bez replaya nakon</text>
+  <text x="439" y="381" text-anchor="middle" font-size="11" fill="#334155">  restarta: STALE_ON_RESTART)</text>
+
+  <line x1="562" y1="326" x2="598" y2="326" stroke="#8A4B08" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <rect x="600" y="256" width="225" height="140" rx="8" fill="#FEF5E7" stroke="#8A4B08" stroke-width="1.5"/>
+  <text x="712" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#8A4B08">BarrierSimulator [SIMULACIJA]</text>
+  <text x="712" y="298" text-anchor="middle" font-size="11" fill="#334155">Stroj stanja:</text>
+  <text x="712" y="315" text-anchor="middle" font-size="11" fill="#334155">CLOSED → OPENING → OPEN</text>
+  <text x="712" y="332" text-anchor="middle" font-size="11" fill="#334155">→ CLOSING → CLOSED / FAULT</text>
+  <text x="712" y="352" text-anchor="middle" font-size="11" fill="#334155">• Šalje OPEN_ACK / NO_PASSAGE</text>
+  <text x="712" y="370" text-anchor="middle" font-size="10" fill="#8A4B08">Ne upravlja fizičkom rampom!</text>
+
+  <line x1="825" y1="326" x2="861" y2="326" stroke="#146C43" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <rect x="863" y="256" width="213" height="140" rx="8" fill="#ECFDF5" stroke="#146C43" stroke-width="1.5"/>
+  <text x="969" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">PassageService &amp; SQLite WAL</text>
+  <text x="969" y="298" text-anchor="middle" font-size="11" fill="#334155">• Zasebna potvrda prolaska</text>
+  <text x="969" y="315" text-anchor="middle" font-size="11" fill="#334155">• Otvara / zatvara boravak (visits)</text>
+  <text x="969" y="332" text-anchor="middle" font-size="11" fill="#334155">• Računa trajanje + CLOCK_ANOMALY</text>
+  <text x="969" y="350" text-anchor="middle" font-size="11" fill="#334155">• Tablice: plate_permissions, audit,</text>
+  <text x="969" y="366" text-anchor="middle" font-size="11" fill="#334155">  access_events, barrier_commands,</text>
+  <text x="969" y="382" text-anchor="middle" font-size="11" fill="#334155">  passages, visits (FK + WAL)</text>
+
+  <!-- Arrow down to UI & Evaluation -->
+  <line x1="439" y1="396" x2="439" y2="438" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="969" y1="396" x2="969" y2="438" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: UI & Offline Evaluation -->
+  <rect x="24" y="440" width="1072" height="154" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="40" y="462" font-size="13" font-weight="700" fill="#0F172A">3. KORISNIČKO SUČELJE (PySide6) I REPRODUCIBILNA OFFLINE EVALUACIJA</text>
+
+  <rect x="44" y="478" width="666" height="98" rx="8" fill="#F8FAFC" stroke="#175CD3" stroke-width="1.5"/>
+  <text x="377" y="498" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">ProlazController + ProlazMainWindow (SingleInstanceGuard · Prolaz.app)</text>
+  <text x="377" y="518" text-anchor="middle" font-size="11" fill="#334155">Nepromjenjivi ViewState → 5 zaslona:  [1] Uživo (+ mirror preview, ROI, SIMULACIJA)  ·  [2] Dopuštenja</text>
+  <text x="377" y="536" text-anchor="middle" font-size="11" fill="#334155">[3] Prolasci i boravci (CSV/JSON izvoz)  ·  [4] Evaluacija (offline pregled bez modela)  ·  [5] Postavke i dijagnostika</text>
+  <text x="377" y="556" text-anchor="middle" font-size="10" fill="#64748B">Glavna nit nikad ne blokira kameru ni ONNX inferenciju; status bar prikazuje mjereni display/inference FPS</text>
+
+  <rect x="730" y="478" width="346" height="98" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="903" y="498" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Evaluator (CLI &amp; QThread)</text>
+  <text x="903" y="518" text-anchor="middle" font-size="11" fill="#334155">JSONL manifesti (real_photo / screen_capture /</text>
+  <text x="903" y="534" text-anchor="middle" font-size="11" fill="#334155">synthetic) → image_e2e · ocr_oracle · video_episodes</text>
+  <text x="903" y="552" text-anchor="middle" font-size="10" fill="#64748B">IoU@0.50, E2E EM, CER, Wilson/cluster-bootstrap CI, SVG/PNG</text>
+</svg>

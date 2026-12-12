@@ -1,0 +1,20 @@
+{
+  "frozen_at_utc": "2026-12-12T13:50:09.091564+00:00",
+  "sample_count": 35,
+  "manifest_sha256": "0cb3497c8df157af03143a3e3cf68052b494f96f20229e97716da490fc98d9bd",
+  "selection_policy": "Manual convenience selection from Internet sources for environmental diversity before any model inference; no selection on recognition success. Source material may have appeared in pretrained model training, unknown.",
+  "excluded": {
+    "former_T31_BMW": "Intentionally blurred plate, replaced with naturally snow-obscured plate.",
+    "T35": "Fog photograph has no defensible visible plate boundary; excluded before inference."
+  },
+  "notes": [
+    "T35 ID intentionally absent; 35 distinct images remain.",
+    "T36 stacked US government prefix G13 is part of the full key, not decoration.",
+    "Conditions are observations from photos/captions, not measured meteorology.",
+    "Other vehicles may occur in backgrounds; target annotations are not an exhaustive label of every incidental distant plate.",
+    "34 full keys have reference labels; T33 final characters ambiguous, readable=false and excluded from readable-only OCR.",
+    "See annotation_errata.json; v1 and original run preserved."
+  ],
+  "annotation_version": 2,
+  "annotation_updated_at_utc": "2026-12-12T13:53:14.488052+00:00"
+}

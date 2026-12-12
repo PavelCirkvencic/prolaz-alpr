@@ -1,0 +1,64 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# macOS & editor files
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Build & macOS .app packaging artifacts
+build/
+dist/
+*.spec.bak
+
+# Local SQLite databases & runtime state
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+local_data/
+runtime_data/
+ui_state.json
+user_overrides.toml
+
+# Downloaded ONNX model weights (reproducible via `python -m prolaz prepare-models`)
+*.onnx
+model_assets/weights/
+model_assets/cache/
+model_assets/downloads/
+
+# Fetched third-party evaluation images & local evaluation outputs (reproducible via scripts)
+datasets/internet_eval_2026-12-12/images/
+datasets/internet_eval_2026-12-12/candidates/
+datasets/internet_eval_2026-12-12/excluded/
+datasets/raw/
+datasets/external/
+datasets/phone_raw/
+datasets/private/
+data/raw/
+reports/
+
+# Explicitly keep configs, manifests, lockfiles, and curated docs/assets
+!config/**
+!model_assets/models.lock.json
+!datasets/internet_eval_2026-12-12/manifest.jsonl
+!datasets/internet_eval_2026-12-12/sources.json
+!datasets/internet_eval_2026-12-12/ATTRIBUTION.md
+!datasets/internet_eval_2026-12-12/LICENSE-OpenALPR-benchmarks.txt
+!datasets/internet_eval_2026-12-12/annotation_errata.json
+!datasets/internet_eval_2026-12-12/selection_freeze.json
+!datasets/internet_eval_2026-12-12/README.md

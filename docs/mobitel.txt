@@ -1,0 +1,34 @@
+UPUTE ZA PRIKAZ REGISTARSKIH TABLICA NA MOBITELU (Prolaz · ALPR laboratorij)
+===========================================================================
+
+1. PRIPREMA OFFLINE GALERIJE (PREPORUČENO ZA OBRANU BEZ INTERNETA)
+- Kopirajte generirane PNG slike iz mape `assets/demo_plates/` na mobitel
+  (AirDrop, USB kabel ili lokalni prijenos) u zaseban album "Prolaz Demo".
+- Za snimanje razvojnih i testnih scena koristite odvojene slike iz:
+  * `datasets/phone_templates/dev/`  (5 razvojnih oznaka)
+  * `datasets/phone_templates/test/` (10 testnih oznaka)
+- Kao dodatna mrežna alternativa (samo kad je internet dostupan) može se
+  koristiti generator na VehiclesDB (https://vehiclesdb.com/croatia-license-plate-generator/),
+  ali za samu obranu i laboratorijski rad oslonite se na lokalnu PNG galeriju.
+
+2. POSTAVKE MOBITELA PRIJE POKRETANJA
+- Orijentacija: vodoravno (landscape), slika preko cijelog zaslona.
+- Svjetlina zaslona: 60 % – 80 % (izbjegavajte 100 % u tamnoj prostoriji jer
+  stvara preeksponirani odsjaj na senzoru web-kamere).
+- Uključite "Ne ometaj" (Do Not Disturb) kako dolazne obavijesti ne bi
+  prekrivale tablicu usred očitanja ili demonstracije.
+
+3. POLOŽAJ ISPRED KAMERE LAPTOPA
+- Početna udaljenost: 30 – 60 cm ispred ugrađene kamere laptopa, unutar
+  označenog središnjeg ROI okvira u aplikaciji.
+- Držite mobitel mirno 1–2 sekunde kako bi vremenski konsenzus prikupio
+  dovoljno uzastopnih glasova.
+- Ako se pojavi odsjaj stropne rasvjete ili prozora, blago nagnite mobitel
+  za 5–10° prema dolje ili u stranu.
+
+4. NAPOMENA O ZNANSTVENOJ POŠTENOSTI
+- Snimke ekrana mobitela ispred kamere čine zasebnu kategoriju `screen_capture`
+  i u izvještaju se uvijek razdvajaju od fotografija stvarnih vozila (`real_photo`).
+- Nikada ne močite laptop ili mobitel radi simulacije kiše ili snijega; takvi
+  uvjeti ispituju se sintetskim degradacijama (`synthetic`) i stvarnim prometnim
+  fotografijama.

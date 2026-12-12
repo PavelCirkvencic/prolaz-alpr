@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "note": "Sve registarske oznake u ovoj datoteci su potpuno izmišljene kombinacije unutar deklariranog HR_DEMO podskupa (ZG/ST/RI/OS/PU) namijenjene isključivo demonstraciji, razvoju i testiranju aplikacije Prolaz · ALPR laboratorij. Nema preklapanja normaliziranih ključeva između demo, dev i test skupova.",
+  "profile": "HR_DEMO",
+  "demo": [
+    {"id": "demo_01", "display_text": "ZG 1234 AB", "plate_key": "ZG1234AB", "expected_role": "allowed", "label": "Demo vozilo 01 (dopušteno)"},
+    {"id": "demo_02", "display_text": "RI 5021 CD", "plate_key": "RI5021CD", "expected_role": "allowed", "label": "Demo vozilo 02 (dopušteno)"},
+    {"id": "demo_03", "display_text": "ST 8840 EF", "plate_key": "ST8840EF", "expected_role": "allowed", "label": "Demo vozilo 03 (dopušteno)"},
+    {"id": "demo_04", "display_text": "OS 3190 GH", "plate_key": "OS3190GH", "expected_role": "allowed", "label": "Demo vozilo 04 (dopušteno)"},
+    {"id": "demo_05", "display_text": "PU 7412 JK", "plate_key": "PU7412JK", "expected_role": "allowed", "label": "Demo vozilo 05 (dopušteno)"},
+    {"id": "demo_06", "display_text": "ZG 6208 LM", "plate_key": "ZG6208LM", "expected_role": "unknown", "label": "Demo vozilo 06 (nepoznato)"},
+    {"id": "demo_07", "display_text": "RI 9351 NP", "plate_key": "RI9351NP", "expected_role": "unknown", "label": "Demo vozilo 07 (nepoznato)"},
+    {"id": "demo_08", "display_text": "ST 1047 RS", "plate_key": "ST1047RS", "expected_role": "blocked", "label": "Demo vozilo 08 (deaktivirano)"},
+    {"id": "demo_09", "display_text": "OS 2765 TU", "plate_key": "OS2765TU", "expected_role": "expired", "label": "Demo vozilo 09 (isteklo)"},
+    {"id": "demo_10", "display_text": "PU 4589 VZ", "plate_key": "PU4589VZ", "expected_role": "allowed", "label": "Demo vozilo 10 (dopušteno)"}
+  ],
+  "dev": [
+    {"id": "phone_dev_01", "display_text": "ZG 2104 KL", "plate_key": "ZG2104KL", "expected_role": "allowed", "label": "Razvojna oznaka 01"},
+    {"id": "phone_dev_02", "display_text": "RI 6391 MN", "plate_key": "RI6391MN", "expected_role": "allowed", "label": "Razvojna oznaka 02"},
+    {"id": "phone_dev_03", "display_text": "ST 4820 PR", "plate_key": "ST4820PR", "expected_role": "unknown", "label": "Razvojna oznaka 03"},
+    {"id": "phone_dev_04", "display_text": "OS 7518 ST", "plate_key": "OS7518ST", "expected_role": "blocked", "label": "Razvojna oznaka 04"},
+    {"id": "phone_dev_05", "display_text": "PU 3905 UV", "plate_key": "PU3905UV", "expected_role": "allowed", "label": "Razvojna oznaka 05"}
+  ],
+  "test": [
+    {"id": "phone_test_01", "display_text": "ZG 4812 KN", "plate_key": "ZG4812KN", "expected_role": "allowed", "label": "Testna oznaka 01 (dopušteno; par sličnosti s phone_test_06)"},
+    {"id": "phone_test_02", "display_text": "RI 7934 BD", "plate_key": "RI7934BD", "expected_role": "allowed", "label": "Testna oznaka 02 (dopušteno)"},
+    {"id": "phone_test_03", "display_text": "ST 1650 FG", "plate_key": "ST1650FG", "expected_role": "allowed", "label": "Testna oznaka 03 (dopušteno)"},
+    {"id": "phone_test_04", "display_text": "OS 8429 HJ", "plate_key": "OS8429HJ", "expected_role": "allowed", "label": "Testna oznaka 04 (dopušteno)"},
+    {"id": "phone_test_05", "display_text": "PU 5301 LP", "plate_key": "PU5301LP", "expected_role": "allowed", "label": "Testna oznaka 05 (dopušteno)"},
+    {"id": "phone_test_06", "display_text": "ZG 4812 KM", "plate_key": "ZG4812KM", "expected_role": "unknown", "label": "Testna oznaka 06 (nepoznato; 1 znak razlike od phone_test_01)"},
+    {"id": "phone_test_07", "display_text": "RI 2947 RT", "plate_key": "RI2947RT", "expected_role": "unknown", "label": "Testna oznaka 07 (nepoznato)"},
+    {"id": "phone_test_08", "display_text": "ST 6083 WZ", "plate_key": "ST6083WZ", "expected_role": "unknown", "label": "Testna oznaka 08 (nepoznato)"},
+    {"id": "phone_test_09", "display_text": "OS 9172 BC", "plate_key": "OS9172BC", "expected_role": "blocked", "label": "Testna oznaka 09 (deaktivirano)"},
+    {"id": "phone_test_10", "display_text": "PU 3546 DF", "plate_key": "PU3546DF", "expected_role": "blocked", "label": "Testna oznaka 10 (deaktivirano)"}
+  ]
+}

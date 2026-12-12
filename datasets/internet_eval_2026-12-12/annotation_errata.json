@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "created_at_utc": "2026-12-12T13:53:14.488052+00:00",
+  "v1_sha256": "1c92004140572cfd9f7cdcedb08896ab78345041e347f37db2d256241065e587",
+  "v2_sha256": "0cb3497c8df157af03143a3e3cf68052b494f96f20229e97716da490fc98d9bd",
+  "changes": [
+    {
+      "id": "T32",
+      "old": "LB57AYV",
+      "new": "LB57AYW",
+      "reason": "Photographer source description explicitly gives the full key. Independent evidence, not matching model as authority."
+    },
+    {
+      "id": "T33",
+      "old": "W80MWW",
+      "new": null,
+      "reason": "Full text not unambiguously readable; no source GT. Preserve image and bbox, mark readable=false, report separately."
+    }
+  ],
+  "unchanged": "Same 35 photos, model, thresholds, boxes, order. Original run retained. No trained/tuned parameters."
+}

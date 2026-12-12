@@ -1,0 +1,56 @@
+[camera]
+index = 0
+backend = "AVFOUNDATION"
+requested_width = 1280
+requested_height = 720
+requested_fps = 30
+mirror_preview = false
+
+[vision]
+profile = "balanced"
+detector_model = "yolo-v9-t-384-license-plate-end2end"
+ocr_model = "cct-s-v2-global-model"
+provider = "CPUExecutionProvider"
+detection_threshold = 0.22
+ocr_score_threshold = 0.70
+char_min_score_threshold = 0.45
+max_observation_age_ms = 500
+onnx_intra_op_threads = 2
+onnx_inter_op_threads = 1
+crop_margin_ratio = 0.04
+
+[consensus]
+window_ms = 2000
+max_samples = 8
+minimum_votes = 5
+minimum_agreement = 0.75
+minimum_span_ms = 400
+minimum_sample_interval_ms = 100
+track_lost_ms = 1000
+cooldown_ms = 5000
+tracker_iou_threshold = 0.30
+
+[access]
+namespace = "LATIN_GENERAL"
+profile = "LATIN_GENERAL"
+direction = "ENTRY"
+allow_exit_for_open_visit = true
+automatic_open_for_file_sources = false
+
+[barrier]
+adapter = "simulator"
+opening_ms = 800
+passage_timeout_ms = 10000
+closing_ms = 800
+
+[storage]
+save_evidence_crops = false
+save_full_video = false
+
+[presenter]
+enabled = false
+
+[evaluation]
+seed = 20261201
+primary_iou_threshold = 0.50
+secondary_iou_threshold = 0.75
