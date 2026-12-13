@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from prolaz.ui.i18n import is_english, t
 from prolaz.ui.theme import (
     COLOR_BORDER,
     COLOR_PRIMARY,
@@ -186,20 +187,26 @@ class _TourPopoverCard(QFrame):
         btn_row.addWidget(self._btn_next)
         lay.addLayout(btn_row)
 
-        hint = QLabel("Tipke: ← / → za korake · Esc za izlaz", self)
-        hint.setStyleSheet(
+        self._hint_lbl = QLabel(t("Tipke: ← / → za korake · Esc za izlaz", "Keys: ← / → for steps · Esc to exit"), self)
+        self._hint_lbl.setStyleSheet(
             f"font-size: 11px; color: {COLOR_TEXT_SECONDARY}; background: transparent; border: none;"
         )
-        lay.addWidget(hint)
+        lay.addWidget(self._hint_lbl)
 
-    def update_step(self, index: int, total: int, title_hr: str, body_hr: str) -> None:
-        self._progress_lbl.setText(f"Korak {index + 1} od {total}")
-        self._title_lbl.setText(title_hr)
-        self._body_lbl.setText(body_hr)
+    def update_step(self, index: int, total: int, title_text: str, body_text: str) -> None:
+        self._progress_lbl.setText(t(f"Korak {index + 1} od {total}", f"Step {index + 1} of {total}"))
+        self._btn_close.setToolTip(t("Zatvori vodič (Esc)", "Close guide (Esc)"))
+        self._btn_skip.setText(t("Preskoči", "Skip"))
+        self._btn_prev.setText(t("Natrag", "Back"))
+        self._hint_lbl.setText(t("Tipke: ← / → za korake · Esc za izlaz", "Keys: ← / → for steps · Esc to exit"))
+        self._title_lbl.setText(title_text)
+        self._body_lbl.setText(body_text)
         dots = "".join("●" if i == index else "○" for i in range(total))
         self._dots_lbl.setText(dots)
         self._btn_prev.setVisible(index > 0)
-        self._btn_next.setText("Završi ✓" if index == total - 1 else "Dalje →")
+        self._btn_next.setText(
+            t("Završi ✓", "Finish ✓") if index == total - 1 else t("Dalje →", "Next →")
+        )
         self.adjustSize()
 
 
@@ -388,11 +395,13 @@ class SpotlightTourOverlay(QWidget):
             return
 
         self._capture_blurred_backdrop()
+        step_title = (step.title_en or step.title_hr) if is_english() else step.title_hr
+        step_body = (step.body_en or step.body_hr) if is_english() else step.body_hr
         self._popover.update_step(
             self._current_idx,
             len(self._active_steps),
-            step.title_hr,
-            step.body_hr,
+            step_title,
+            step_body,
         )
 
         start_rect = QRectF(self._spotlight_rect) if (animate and not self._spotlight_rect.isEmpty()) else target_rect

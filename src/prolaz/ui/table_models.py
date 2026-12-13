@@ -32,6 +32,21 @@ class RecordTableModel(QAbstractTableModel):
         self._rows = list(rows)
         self.endResetModel()
 
+    def set_headers(self, headers: list[str]) -> None:
+        """Ažurira naslove stupaca i osvježava prikaz ćelija (npr. pri promjeni jezika)."""
+        if len(headers) != len(self._columns):
+            return
+        self._columns = [
+            ColumnSpec(h, col.display_fn, col.sort_fn, col.alignment)
+            for h, col in zip(headers, self._columns, strict=True)
+        ]
+        if self._columns:
+            self.headerDataChanged.emit(Qt.Orientation.Horizontal, 0, len(self._columns) - 1)
+        if self._rows:
+            top_left = self.index(0, 0)
+            bottom_right = self.index(len(self._rows) - 1, len(self._columns) - 1)
+            self.dataChanged.emit(top_left, bottom_right)
+
     def row_at(self, row_index: int) -> Any | None:
         if 0 <= row_index < len(self._rows):
             return self._rows[row_index]

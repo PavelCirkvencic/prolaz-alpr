@@ -19,15 +19,17 @@ def format_utc_ms_local(utc_ms: int | None, *, include_tz: bool = True) -> str:
 
 
 def format_duration_hr(duration_s: float | None, *, visit_status: str = "CLOSED") -> str:
-    """Oblikuje trajanje boravka na hrvatskom bez skrivanja otvorenog stanja ili anomalije sata."""
+    """Oblikuje trajanje boravka na aktivnom jeziku bez skrivanja otvorenog stanja ili anomalije sata."""
+    from prolaz.ui.i18n import t  # noqa: PLC0415
+
     if visit_status == "OPEN":
-        return "U tijeku"
+        return t("U tijeku", "In progress")
     if visit_status == "CLOCK_ANOMALY":
-        return "Anomalija sata"
+        return t("Anomalija sata", "Clock anomaly")
     if duration_s is None:
         return "—"
     if duration_s < 0:
-        return "Anomalija sata"
+        return t("Anomalija sata", "Clock anomaly")
 
     total = int(round(duration_s))
     hours, rem = divmod(total, 3600)
@@ -40,6 +42,16 @@ def format_duration_hr(duration_s: float | None, *, visit_status: str = "CLOSED"
 
 
 def format_visit_status_hr(status: str) -> str:
+    from prolaz.ui.i18n import is_english  # noqa: PLC0415
+
+    if is_english():
+        en_map = {
+            "OPEN": "In progress",
+            "CLOSED": "Closed",
+            "MANUAL_CORRECTION": "Manual correction",
+            "CLOCK_ANOMALY": "Clock anomaly",
+        }
+        return en_map.get(status, status)
     mapping = {
         "OPEN": "U tijeku",
         "CLOSED": "Završen",
@@ -51,6 +63,8 @@ def format_visit_status_hr(status: str) -> str:
 
 def format_score_hr(score: float | None) -> str:
     """Prikazuje sirovi rezultat modela bez lažne tvrdnje o kalibriranoj vjerojatnosti (SDD §10.6)."""
+    from prolaz.ui.i18n import is_english  # noqa: PLC0415
+
     if score is None:
-        return "Nedostupno"
-    return f"{score:.2f}".replace(".", ",")
+        return "Unavailable" if is_english() else "Nedostupno"
+    return f"{score:.2f}" if is_english() else f"{score:.2f}".replace(".", ",")

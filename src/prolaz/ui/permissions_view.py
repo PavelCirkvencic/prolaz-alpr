@@ -30,6 +30,7 @@ from prolaz.domain.permissions import DuplicatePermissionError, PermissionError
 from prolaz.persistence.repositories import PlatePermissionRecord
 from prolaz.ui.components import EmptyStateWidget, ErrorBanner
 from prolaz.ui.formatting import ZAGREB_TZ, format_utc_ms_local
+from prolaz.ui.i18n import t
 from prolaz.ui.table_models import ColumnSpec, RecordTableModel
 from prolaz.ui.theme import COLOR_ALLOWED, COLOR_DENIED, COLOR_TEXT_SECONDARY
 
@@ -47,7 +48,9 @@ class PermissionEditorDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self._existing = existing
-        self.setWindowTitle("Uredi dopuštenje" if existing else "Dodaj dopuštenje")
+        self.setWindowTitle(
+            t("Uredi dopuštenje", "Edit permission") if existing else t("Dodaj dopuštenje", "Add permission")
+        )
         self.setMinimumWidth(460)
 
         root = QVBoxLayout(self)
@@ -61,51 +64,57 @@ class PermissionEditorDialog(QDialog):
             self._profile_cb.setEnabled(False)  # Profil/namespace postojećeg zapisa ne mijenja se tiho
         else:
             self._profile_cb.setCurrentText(default_profile)
-        form.addRow("Profil / prostor:", self._profile_cb)
+        form.addRow(t("Profil / prostor:", "Profile / namespace:"), self._profile_cb)
 
         self._plate_edit = QLineEdit(self)
-        self._plate_edit.setPlaceholderText("npr. ČK 181-Z, BJ 1576-AH ili 7ABC123")
+        self._plate_edit.setPlaceholderText(
+            t("npr. ČK 181-Z, BJ 1576-AH ili 7ABC123", "e.g. LB57 AYW, ČK 181-Z, or 7ABC123")
+        )
         if existing:
             self._plate_edit.setText(existing.display_text)
         elif suggested_plate:
             self._plate_edit.setText(suggested_plate)
-        form.addRow("Oznaka (prikazni tekst):", self._plate_edit)
+        form.addRow(t("Oznaka (prikazni tekst):", "Plate (display text):"), self._plate_edit)
 
         self._key_preview = QLabel("—", self)
         self._key_preview.setWordWrap(True)
-        form.addRow("Normalizirani ključ:", self._key_preview)
+        form.addRow(t("Normalizirani ključ:", "Normalized key:"), self._key_preview)
 
         self._owner_edit = QLineEdit(self)
-        self._owner_edit.setPlaceholderText("npr. Demo vozilo 1")
+        self._owner_edit.setPlaceholderText(t("npr. Demo vozilo 1", "e.g. Demo Vehicle 1"))
         if existing:
             self._owner_edit.setText(existing.owner_label)
-        form.addRow("Oznaka korisnika / vozila:", self._owner_edit)
+        form.addRow(t("Oznaka korisnika / vozila:", "Owner / vehicle label:"), self._owner_edit)
 
         self._notes_edit = QLineEdit(self)
-        self._notes_edit.setPlaceholderText("Opcionalna napomena")
+        self._notes_edit.setPlaceholderText(t("Opcionalna napomena", "Optional notes"))
         if existing:
             self._notes_edit.setText(existing.notes)
-        form.addRow("Napomena:", self._notes_edit)
+        form.addRow(t("Napomena:", "Notes:"), self._notes_edit)
 
         dir_row = QHBoxLayout()
-        self._entry_chk = QCheckBox("Dopušten ULAZ", self)
-        self._exit_chk = QCheckBox("Dopušten IZLAZ", self)
+        self._entry_chk = QCheckBox(t("Dopušten ULAZ", "Allow ENTRY"), self)
+        self._exit_chk = QCheckBox(t("Dopušten IZLAZ", "Allow EXIT"), self)
         self._entry_chk.setChecked(existing.entry_allowed if existing else True)
         self._exit_chk.setChecked(existing.exit_allowed if existing else True)
         dir_row.addWidget(self._entry_chk)
         dir_row.addWidget(self._exit_chk)
         dir_row.addStretch(1)
-        form.addRow("Smjerovi:", dir_row)
+        form.addRow(t("Smjerovi:", "Directions:"), dir_row)
 
         # Opcionalne vremenske granice (lokalno vrijeme Europe/Zagreb)
-        self._use_from = QCheckBox("Ograniči početak valjanosti (Europe/Zagreb)", self)
+        self._use_from = QCheckBox(
+            t("Ograniči početak valjanosti (Europe/Zagreb)", "Limit valid from (Europe/Zagreb)"), self
+        )
         self._from_dt = QDateTimeEdit(QDateTime.currentDateTime(), self)
         self._from_dt.setDisplayFormat("dd.MM.yyyy. HH:mm")
         self._from_dt.setCalendarPopup(True)
         self._from_dt.setEnabled(False)
         self._use_from.toggled.connect(self._from_dt.setEnabled)
 
-        self._use_until = QCheckBox("Ograniči istek valjanosti (Europe/Zagreb)", self)
+        self._use_until = QCheckBox(
+            t("Ograniči istek valjanosti (Europe/Zagreb)", "Limit valid until (Europe/Zagreb)"), self
+        )
         self._until_dt = QDateTimeEdit(QDateTime.currentDateTime().addDays(30), self)
         self._until_dt.setDisplayFormat("dd.MM.yyyy. HH:mm")
         self._until_dt.setCalendarPopup(True)
@@ -135,8 +144,8 @@ class PermissionEditorDialog(QDialog):
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel,
             self,
         )
-        self._buttons.button(QDialogButtonBox.StandardButton.Save).setText("Spremi")
-        self._buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Odustani")
+        self._buttons.button(QDialogButtonBox.StandardButton.Save).setText(t("Spremi", "Save"))
+        self._buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(t("Odustani", "Cancel"))
         self._buttons.accepted.connect(self._on_accept)
         self._buttons.rejected.connect(self.reject)
         root.addWidget(self._buttons)
@@ -229,11 +238,11 @@ class PermissionsView(QWidget):
 
         # Naslov i primarna radnja
         hdr = QHBoxLayout()
-        title = QLabel("Dopuštenja", self)
-        title.setObjectName("SectionTitle")
-        hdr.addWidget(title)
+        self._title_lbl = QLabel(t("Dopuštenja", "Permissions"), self)
+        self._title_lbl.setObjectName("SectionTitle")
+        hdr.addWidget(self._title_lbl)
         hdr.addStretch(1)
-        self._btn_add = QPushButton("+ Dodaj oznaku", self)
+        self._btn_add = QPushButton(t("+ Dodaj oznaku", "+ Add plate"), self)
         self._btn_add.setObjectName("PrimaryButton")
         self._btn_add.clicked.connect(lambda: self.open_add_dialog())
         hdr.addWidget(self._btn_add)
@@ -277,17 +286,18 @@ class PermissionsView(QWidget):
                 ColumnSpec("Oznaka", lambda r: r.display_text, lambda r: r.plate_key),
                 ColumnSpec("Ključ", lambda r: r.plate_key),
                 ColumnSpec("Prostor", lambda r: r.namespace),
-                ColumnSpec("Status", lambda r: "✓ Aktivno" if r.enabled else "⊘ Deaktivirano", lambda r: int(r.enabled)),
+                ColumnSpec("Status", lambda r: t("✓ Aktivno", "✓ Active") if r.enabled else t("⊘ Deaktivirano", "⊘ Deactivated"), lambda r: int(r.enabled)),
                 ColumnSpec(
                     "Smjerovi",
                     lambda r: " / ".join(
-                        (["Ulaz"] if r.entry_allowed else []) + (["Izlaz"] if r.exit_allowed else [])
+                        ([t("Ulaz", "Entry")] if r.entry_allowed else [])
+                        + ([t("Izlaz", "Exit")] if r.exit_allowed else [])
                     ),
                 ),
                 ColumnSpec(
                     "Valjanost (Europe/Zagreb)",
                     lambda r: (
-                        "Bez ograničenja"
+                        t("Bez ograničenja", "No limit")
                         if (r.valid_from_ms is None and r.valid_until_ms is None)
                         else f"{format_utc_ms_local(r.valid_from_ms, include_tz=False)} → {format_utc_ms_local(r.valid_until_ms, include_tz=False)}"
                     ),
@@ -403,27 +413,66 @@ class PermissionsView(QWidget):
 
         self._error_banner.clear_error()
         self._model.set_rows(rows)
-        self._page_lbl.setText(f"Stranica {self._page + 1} (prikazano {len(rows)})")
+        self._page_lbl.setText(
+            t(
+                f"Stranica {self._page + 1} (prikazano {len(rows)})",
+                f"Page {self._page + 1} (showing {len(rows)})",
+            )
+        )
         self._btn_prev.setEnabled(self._page > 0)
         self._btn_next.setEnabled(len(rows) == self.PAGE_SIZE)
 
         if not rows and self._page == 0:
             if self._has_active_filters():
                 self._empty_state.configure(
-                    "Nema pronađenih dopuštenja za zadane filtere",
-                    "Promijenite pojam pretrage ili poništite aktivne filtere.",
-                    "Poništi filtere",
+                    t("Nema pronađenih dopuštenja za zadane filtere", "No permissions match the active filters"),
+                    t("Promijenite pojam pretrage ili poništite aktivne filtere.", "Adjust the search query or reset filters."),
+                    t("Poništi filtere", "Reset filters"),
                 )
             else:
                 self._empty_state.configure(
-                    "Popis dopuštenja je prazan",
-                    "Dodajte prvu registarsku oznaku kako bi sustav mogao odobravati prolazak.",
-                    "+ Dodaj oznaku",
+                    t("Popis dopuštenja je prazan", "Allowlist is empty"),
+                    t(
+                        "Dodajte prvu registarsku oznaku kako bi sustav mogao odobravati prolazak.",
+                        "Add your first license plate so the system can authorize passage.",
+                    ),
+                    t("+ Dodaj oznaku", "+ Add plate"),
                 )
             self._stack.setCurrentWidget(self._empty_state)
         else:
             self._stack.setCurrentWidget(self._table)
         self._update_row_actions()
+
+    def retranslate_ui(self) -> None:
+        self._title_lbl.setText(t("Dopuštenja", "Permissions"))
+        self._btn_add.setText(t("+ Dodaj oznaku", "+ Add plate"))
+        self._search_edit.setPlaceholderText(
+            t("Pretraži oznaku, vlasnika ili napomenu…", "Search plate, owner, or notes…")
+        )
+        self._status_cb.setItemText(0, t("Svi statusi", "All statuses"))
+        self._status_cb.setItemText(1, t("Aktivna", "Active"))
+        self._status_cb.setItemText(2, t("Deaktivirana", "Deactivated"))
+        self._ns_cb.setItemText(0, t("Svi prostori", "All namespaces"))
+        self._btn_reset_flt.setText(t("Poništi filtere", "Reset filters"))
+        self._model.set_headers(
+            [
+                t("Oznaka", "Plate"),
+                t("Ključ", "Key"),
+                t("Prostor", "Namespace"),
+                "Status",
+                t("Smjerovi", "Directions"),
+                t("Valjanost (Europe/Zagreb)", "Validity (Europe/Zagreb)"),
+                t("Vlasnik / opis", "Owner / description"),
+                "Rev.",
+            ]
+        )
+        self._btn_edit.setText(t("Uredi odabranu", "Edit selected"))
+        self._btn_deactivate.setText(t("Deaktiviraj pristup", "Deactivate access"))
+        self._btn_reactivate.setText(t("Ponovno aktiviraj", "Reactivate"))
+        self._btn_prev.setText(t("← Prethodna", "← Previous"))
+        self._btn_next.setText(t("Sljedeća →", "Next →"))
+        self._error_banner.retranslate_ui()
+        self.refresh()
 
     def open_add_dialog(self, suggested_plate: str | None = None, profile: str | None = None) -> None:
         dlg = PermissionEditorDialog(

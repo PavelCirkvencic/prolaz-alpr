@@ -34,6 +34,7 @@ from prolaz.evaluation.manifest import resolve_safe_dataset_path
 from prolaz.evaluation.runner import Evaluator
 from prolaz.evaluation.validation import ValidationReport, validate_manifest
 from prolaz.ui.components import ErrorBanner
+from prolaz.ui.i18n import t
 from prolaz.ui.image_utils import bgr_to_qimage
 from prolaz.ui.table_models import ColumnSpec, RecordTableModel
 from prolaz.ui.theme import COLOR_ALLOWED, COLOR_DENIED, COLOR_WARNING
@@ -141,17 +142,19 @@ class EvaluationView(QWidget):
         self._loaded_run_dir: Path | None = None
         self._loaded_dataset_root: Path | None = None
         self._loaded_predictions: list[dict[str, Any]] = []
+        self._loaded_run_json: dict[str, Any] | None = None
+        self._loaded_metrics: dict[str, Any] | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 16, 20, 16)
         root.setSpacing(10)
 
         hdr = QHBoxLayout()
-        title = QLabel("Evaluacija", self)
-        title.setObjectName("SectionTitle")
-        hdr.addWidget(title)
+        self._title_lbl = QLabel(t("Evaluacija", "Evaluation"), self)
+        self._title_lbl.setObjectName("SectionTitle")
+        hdr.addWidget(self._title_lbl)
         hdr.addStretch(1)
-        self._btn_open_run = QPushButton("Otvori spremljeni pokus…", self)
+        self._btn_open_run = QPushButton(t("Otvori spremljeni pokus…", "Open saved run…"), self)
         self._btn_open_run.clicked.connect(self._on_open_saved_run)
         hdr.addWidget(self._btn_open_run)
         root.addLayout(hdr)
@@ -422,6 +425,8 @@ class EvaluationView(QWidget):
         self._error_banner.clear_error()
         self._loaded_run_dir = run_dir
         self._loaded_predictions = preds
+        self._loaded_run_json = run_json
+        self._loaded_metrics = metrics
         if dataset_root is not None:
             self._loaded_dataset_root = dataset_root
         elif run_json.get("dataset_root"):
@@ -429,19 +434,40 @@ class EvaluationView(QWidget):
         elif run_json.get("manifest_path"):
             self._loaded_dataset_root = Path(run_json["manifest_path"]).parent
 
+        self._render_loaded_run_summary()
+        self._pred_model.set_rows(preds)
+        self._btn_export_csv.setEnabled((run_dir / "metrics_by_condition.csv").exists())
+
+    def _render_loaded_run_summary(self) -> None:
+        if self._loaded_run_dir is None or self._loaded_run_json is None or self._loaded_metrics is None:
+            self._run_status_lbl.setText(t("Nije učitan nijedan evaluacijski pokus.", "No evaluation run loaded."))
+            return
+        run_dir = self._loaded_run_dir
+        run_json = self._loaded_run_json
+        metrics = self._loaded_metrics
         incomplete = bool(run_json.get("incomplete", False))
         is_oracle = bool(run_json.get("is_oracle_mode", False))
         counts = run_json.get("counts", {})
 
         if incomplete:
             self._run_status_lbl.setText(
-                f"⚠ NEPOTPUN POKUS (incomplete=true) · Obrađeno {counts.get('processed')}/{counts.get('expected')} · {run_dir.name}"
+                t(
+                    f"⚠ NEPOTPUN POKUS (incomplete=true) · Obrađeno {counts.get('processed')}/{counts.get('expected')} · {run_dir.name}",
+                    f"⚠ INCOMPLETE RUN (incomplete=true) · Processed {counts.get('processed')}/{counts.get('expected')} · {run_dir.name}",
+                )
             )
             self._run_status_lbl.setStyleSheet(f"font-weight: 700; color: {COLOR_WARNING};")
         else:
-            mode_title = "OCR-ORACLE (samo gornja granica OCR-a nad GT izrezom)" if is_oracle else "IMAGE E2E (cijeli sustav)"
+            mode_title = (
+                t("OCR-ORACLE (samo gornja granica OCR-a nad GT izrezom)", "OCR-ORACLE (OCR upper bound on GT crops)")
+                if is_oracle
+                else t("IMAGE E2E (cijeli sustav)", "IMAGE E2E (full system)")
+            )
             self._run_status_lbl.setText(
-                f"✓ {mode_title} · Obrađeno {counts.get('processed')}/{counts.get('expected')} (grešaka: {counts.get('errors', 0)}) · {run_dir.name}"
+                t(
+                    f"✓ {mode_title} · Obrađeno {counts.get('processed')}/{counts.get('expected')} (grešaka: {counts.get('errors', 0)}) · {run_dir.name}",
+                    f"✓ {mode_title} · Processed {counts.get('processed')}/{counts.get('expected')} (errors: {counts.get('errors', 0)}) · {run_dir.name}",
+                )
             )
             self._run_status_lbl.setStyleSheet(f"font-weight: 700; color: {COLOR_ALLOWED if not is_oracle else COLOR_WARNING};")
 
@@ -456,17 +482,74 @@ class EvaluationView(QWidget):
         def _fmt_pct(v: float | None) -> str:
             return f"{v * 100:.1f} %" if v is not None else "N/A"
 
-        e2e_label = "OCR-oracle EM" if is_oracle else "E2E točnost (EM)"
-        self._metrics_summary.setText(
-            f"{e2e_label}: {e2e['exact_matches']}/{e2e['total_gt_plates']} ({_fmt_pct(e2e['rate'])})  |  "
-            f"Detekcija @{det['iou_threshold']:.2f}: P={_fmt_pct(det['precision'])}, R={_fmt_pct(det['recall'])} (TP={det['tp']}, FP={det['fp']}, FN={det['fn']})  |  "
-            f"OCR na pridruženima: {ocr['exact_matches']}/{ocr['matched_gt_plates']} ({_fmt_pct(ocr['rate'])}; neotkriveno={ocr['unmatched_gt_plates']})\n"
-            f"Mikro CER: {cer['cer'] if cer['cer'] is not None else 'N/A'}  |  "
-            f"Pokrivenost (Coverage): {_fmt_pct(cov['coverage'])}  |  Odustajanje: {_fmt_pct(cov['abstention_rate'])}  |  "
-            f"Warm latencija p50/p95: {lat['p50_ms'] or 'N/A'} / {lat['p95_ms'] or 'N/A'} ms (n={lat['n']})"
+        e2e_label = (
+            t("OCR-oracle EM", "OCR-oracle EM")
+            if is_oracle
+            else t("E2E točnost (EM)", "E2E exact match (EM)")
         )
-        self._pred_model.set_rows(preds)
-        self._btn_export_csv.setEnabled((run_dir / "metrics_by_condition.csv").exists())
+        self._metrics_summary.setText(
+            t(
+                f"{e2e_label}: {e2e['exact_matches']}/{e2e['total_gt_plates']} ({_fmt_pct(e2e['rate'])})  |  "
+                f"Detekcija @{det['iou_threshold']:.2f}: P={_fmt_pct(det['precision'])}, R={_fmt_pct(det['recall'])} (TP={det['tp']}, FP={det['fp']}, FN={det['fn']})  |  "
+                f"OCR na pridruženima: {ocr['exact_matches']}/{ocr['matched_gt_plates']} ({_fmt_pct(ocr['rate'])}; neotkriveno={ocr['unmatched_gt_plates']})\n"
+                f"Mikro CER: {cer['cer'] if cer['cer'] is not None else 'N/A'}  |  "
+                f"Pokrivenost (Coverage): {_fmt_pct(cov['coverage'])}  |  Odustajanje: {_fmt_pct(cov['abstention_rate'])}  |  "
+                f"Warm latencija p50/p95: {lat['p50_ms'] or 'N/A'} / {lat['p95_ms'] or 'N/A'} ms (n={lat['n']})",
+                f"{e2e_label}: {e2e['exact_matches']}/{e2e['total_gt_plates']} ({_fmt_pct(e2e['rate'])})  |  "
+                f"Detection @{det['iou_threshold']:.2f}: P={_fmt_pct(det['precision'])}, R={_fmt_pct(det['recall'])} (TP={det['tp']}, FP={det['fp']}, FN={det['fn']})  |  "
+                f"OCR on matched: {ocr['exact_matches']}/{ocr['matched_gt_plates']} ({_fmt_pct(ocr['rate'])}; unmatched={ocr['unmatched_gt_plates']})\n"
+                f"Micro CER: {cer['cer'] if cer['cer'] is not None else 'N/A'}  |  "
+                f"Coverage: {_fmt_pct(cov['coverage'])}  |  Abstention: {_fmt_pct(cov['abstention_rate'])}  |  "
+                f"Warm latency p50/p95: {lat['p50_ms'] or 'N/A'} / {lat['p95_ms'] or 'N/A'} ms (n={lat['n']})",
+            )
+        )
+
+    def retranslate_ui(self) -> None:
+        self._title_lbl.setText(t("Evaluacija", "Evaluation"))
+        self._btn_open_run.setText(t("Otvori spremljeni pokus…", "Open saved run…"))
+        self._manifest_edit.setPlaceholderText(t("Putanja do JSONL manifesta…", "Path to JSONL manifest…"))
+        self._btn_browse_manifest.setText(t("Manifest…", "Manifest…"))
+        self._root_edit.setPlaceholderText(t("Dataset root mapa…", "Dataset root folder…"))
+        self._btn_browse_root.setText(t("Mapa slika…", "Images folder…"))
+        self._btn_check.setText(t("Provjeri manifest", "Validate manifest"))
+        if not self._manifest_edit.text().strip():
+            self._manifest_summary.setText(
+                t(
+                    "Odaberite manifest i mapu slika za sažetak porijekla, brojeva i provjeru.",
+                    "Select a manifest and dataset folder to preview provenance, sample counts, and validation.",
+                )
+            )
+        self._mode_cb.setItemText(0, t("Cijeli kadar (image_e2e)", "Full frame (image_e2e)"))
+        self._mode_cb.setItemText(
+            1,
+            t("OCR-oracle (GT izrez — samo dijagnostika OCR-a)", "OCR-oracle (GT crop — OCR diagnostics only)"),
+        )
+        self._btn_run.setText(t("Pokreni evaluaciju", "Run evaluation"))
+        self._btn_cancel.setText(t("Prekini", "Cancel"))
+        self._progress.setFormat(t("Obrađeno: %v / %m", "Processed: %v / %m"))
+        self._btn_export_csv.setText(t("Spremi kopiju CSV…", "Save CSV copy…"))
+        self._pred_model.set_headers(
+            [
+                "Sample ID",
+                t("Porijeklo", "Origin"),
+                t("Uvjet", "Condition"),
+                "Status",
+                "GT",
+                t("Predikcija", "Prediction"),
+                "ms",
+            ]
+        )
+        self._render_loaded_run_summary()
+        if self._pred_table.selectionModel().selectedRows():
+            self._on_sample_selected()
+        elif self._sample_img_lbl.pixmap().isNull():
+            self._sample_img_lbl.setText(
+                t(
+                    "Odaberite uzorak za prikaz originalne slike, GT okvira (zeleno) i predikcije (crveno).",
+                    "Select a sample to view the original image, GT box (green), and prediction (red).",
+                )
+            )
+        self._error_banner.retranslate_ui()
 
     def _on_sample_selected(self) -> None:
         idxs = self._pred_table.selectionModel().selectedRows()
@@ -476,12 +559,17 @@ class EvaluationView(QWidget):
         if not rec:
             return
 
-        gt_txt = ", ".join((g.get("text_key") or g.get("text_raw") or "?") for g in rec.get("gt_plates", [])) or "NEGATIVNA"
+        gt_txt = ", ".join((g.get("text_key") or g.get("text_raw") or "?") for g in rec.get("gt_plates", [])) or t("NEGATIVNA", "NEGATIVE")
         pred_txt = ", ".join((p.get("normalized_key") or p.get("raw_text") or "?") for p in rec.get("predictions", [])) or "—"
         self._sample_detail_lbl.setText(
-            f"Uzorak: {rec['sample_id']} ({rec['origin_type']}, uvjeti: {', '.join(rec.get('conditions', []))})\n"
-            f"GT: {gt_txt}  |  Predikcija: {pred_txt}  |  Status: {rec['status']}\n"
-            f"Greška: {rec.get('error_message') or '—'}"
+            t(
+                f"Uzorak: {rec['sample_id']} ({rec['origin_type']}, uvjeti: {', '.join(rec.get('conditions', []))})\n"
+                f"GT: {gt_txt}  |  Predikcija: {pred_txt}  |  Status: {rec['status']}\n"
+                f"Greška: {rec.get('error_message') or '—'}",
+                f"Sample: {rec['sample_id']} ({rec['origin_type']}, conditions: {', '.join(rec.get('conditions', []))})\n"
+                f"GT: {gt_txt}  |  Prediction: {pred_txt}  |  Status: {rec['status']}\n"
+                f"Error: {rec.get('error_message') or '—'}",
+            )
         )
 
         # Prikaži originalnu sliku + GT/pred okvire bez novog zaključivanja (UIEVAL-004)

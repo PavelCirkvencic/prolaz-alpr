@@ -38,6 +38,7 @@ from prolaz.ui.formatting import (
     format_utc_ms_local,
     format_visit_status_hr,
 )
+from prolaz.ui.i18n import direction_label, t
 from prolaz.ui.table_models import ColumnSpec, RecordTableModel
 
 
@@ -58,11 +59,11 @@ class EventsAndVisitsView(QWidget):
         root.setSpacing(12)
 
         hdr = QHBoxLayout()
-        title = QLabel("Prolasci i boravci", self)
-        title.setObjectName("SectionTitle")
-        hdr.addWidget(title)
+        self._title_lbl = QLabel(t("Prolasci i boravci", "Passages & Visits"), self)
+        self._title_lbl.setObjectName("SectionTitle")
+        hdr.addWidget(self._title_lbl)
         hdr.addStretch(1)
-        self._btn_refresh = QPushButton("Osvježi", self)
+        self._btn_refresh = QPushButton(t("Osvježi", "Refresh"), self)
         self._btn_refresh.clicked.connect(self.refresh)
         hdr.addWidget(self._btn_refresh)
         root.addLayout(hdr)
@@ -132,7 +133,7 @@ class EventsAndVisitsView(QWidget):
             [
                 ColumnSpec("Vrijeme (Europe/Zagreb)", lambda r: format_utc_ms_local(r["occurred_at_ms"]), lambda r: r["occurred_at_ms"]),
                 ColumnSpec("Oznaka", lambda r: r["plate_key"] or "—"),
-                ColumnSpec("Smjer", lambda r: "Ulaz" if r["direction"] == "ENTRY" else "Izlaz"),
+                ColumnSpec("Smjer", lambda r: direction_label(r["direction"])),
                 ColumnSpec("Odluka", lambda r: r["decision"]),
                 ColumnSpec("Naredba rampe", lambda r: r["command_state"] or "—"),
                 ColumnSpec("Rev. prava", lambda r: f"v{r['permission_revision']}" if r["permission_revision"] else "—"),
@@ -293,11 +294,11 @@ class EventsAndVisitsView(QWidget):
             self._ev_next.setEnabled(len(events) > self.PAGE_SIZE)
             self._vis_prev.setEnabled(self._vis_page > 0)
             self._vis_next.setEnabled(len(visits) > self.PAGE_SIZE)
-            self._ev_page_lbl.setText(f"Stranica {self._ev_page + 1}")
-            self._vis_page_lbl.setText(f"Stranica {self._vis_page + 1}")
+            self._ev_page_lbl.setText(t(f"Stranica {self._ev_page + 1}", f"Page {self._ev_page + 1}"))
+            self._vis_page_lbl.setText(t(f"Stranica {self._vis_page + 1}", f"Page {self._vis_page + 1}"))
             self._error_banner.clear_error()
         except Exception as exc:
-            self._error_banner.show_error(f"Greška učitavanja događaja/boravaka: {exc}")
+            self._error_banner.show_error(f"{t('Greška učitavanja događaja/boravaka', 'Error loading events/visits')}: {exc}")
         self._on_vis_selected()
 
     def _on_ev_selected(self) -> None:
@@ -308,11 +309,79 @@ class EventsAndVisitsView(QWidget):
         if not r:
             return
         self._ev_detail.setText(
-            f"ID odluke: {r['id']}  |  Epizoda: {r['episode_key']}\n"
-            f"Opažanje: {r['observation_id'] or '—'}  |  Revizija prava: {r['permission_revision'] or '—'}  |  "
-            f"Naredba rampe: {r['command_id'] or '—'} ({r['command_state'] or 'bez naredbe'})\n"
-            f"Razlog: {r['reason']}  |  Run ID: {r['run_id']}"
+            t(
+                f"ID odluke: {r['id']}  |  Epizoda: {r['episode_key']}\n"
+                f"Opažanje: {r['observation_id'] or '—'}  |  Revizija prava: {r['permission_revision'] or '—'}  |  "
+                f"Naredba rampe: {r['command_id'] or '—'} ({r['command_state'] or 'bez naredbe'})\n"
+                f"Razlog: {r['reason']}  |  Run ID: {r['run_id']}",
+                f"Decision ID: {r['id']}  |  Episode: {r['episode_key']}\n"
+                f"Observation: {r['observation_id'] or '—'}  |  Permission rev.: {r['permission_revision'] or '—'}  |  "
+                f"Barrier command: {r['command_id'] or '—'} ({r['command_state'] or 'no command'})\n"
+                f"Reason: {r['reason']}  |  Run ID: {r['run_id']}",
+            )
         )
+
+    def retranslate_ui(self) -> None:
+        self._title_lbl.setText(t("Prolasci i boravci", "Passages & Visits"))
+        self._btn_refresh.setText(t("Osvježi", "Refresh"))
+        self._tabs.setTabText(0, t("Događaji (odluke)", "Events (decisions)"))
+        self._tabs.setTabText(1, t("Boravci (nakon prolaska)", "Visits (after passage)"))
+        self._ev_search.setPlaceholderText(t("Filtriraj po oznaci ili razlogu…", "Filter by plate or reason…"))
+        self._ev_range.setItemText(0, t("Sva vremena", "All time"))
+        self._ev_range.setItemText(1, t("Danas (Europe/Zagreb)", "Today (Europe/Zagreb)"))
+        self._ev_dir.setItemText(0, t("Svi smjerovi", "All directions"))
+        self._ev_dir.setItemText(1, t("Ulaz", "Entry"))
+        self._ev_dir.setItemText(2, t("Izlaz", "Exit"))
+        self._ev_dec.setItemText(0, t("Svi ishodi", "All outcomes"))
+        self._btn_ev_csv.setText(t("Izvezi CSV…", "Export CSV…"))
+        self._btn_ev_json.setText(t("Izvezi JSON…", "Export JSON…"))
+        self._ev_model.set_headers(
+            [
+                t("Vrijeme (Europe/Zagreb)", "Time (Europe/Zagreb)"),
+                t("Oznaka", "Plate"),
+                t("Smjer", "Direction"),
+                t("Odluka", "Decision"),
+                t("Naredba rampe", "Barrier cmd"),
+                t("Rev. prava", "Perm. rev."),
+                t("Razlog", "Reason"),
+            ]
+        )
+        self._vis_search.setPlaceholderText(t("Filtriraj boravke po oznaci…", "Filter visits by plate…"))
+        self._vis_status.setItemText(0, t("Svi statusi", "All statuses"))
+        self._vis_status.setItemText(1, t("Otvoreni (U tijeku)", "Open (In progress)"))
+        self._vis_status.setItemText(2, t("Završeni", "Closed"))
+        self._vis_status.setItemText(3, t("Ručni ispravak", "Manual correction"))
+        self._vis_status.setItemText(4, t("Anomalija sata", "Clock anomaly"))
+        self._btn_manual_close.setText(t("Ručno zatvori boravak…", "Manually close visit…"))
+        self._btn_vis_csv.setText(t("Izvezi CSV…", "Export CSV…"))
+        self._btn_vis_json.setText(t("Izvezi JSON…", "Export JSON…"))
+        self._vis_model.set_headers(
+            [
+                t("Oznaka", "Plate"),
+                t("Prostor", "Namespace"),
+                t("Status", "Status"),
+                t("Potvrđen ulaz", "Confirmed entry"),
+                t("Potvrđen izlaz", "Confirmed exit"),
+                t("Trajanje", "Duration"),
+                t("Napomena", "Notes"),
+            ]
+        )
+        self._ev_prev.setText(t("Prethodna stranica", "Previous page"))
+        self._ev_next.setText(t("Sljedeća stranica", "Next page"))
+        self._vis_prev.setText(t("Prethodna stranica", "Previous page"))
+        self._vis_next.setText(t("Sljedeća stranica", "Next page"))
+        self._ev_page_lbl.setText(t(f"Stranica {self._ev_page + 1}", f"Page {self._ev_page + 1}"))
+        self._vis_page_lbl.setText(t(f"Stranica {self._vis_page + 1}", f"Page {self._vis_page + 1}"))
+        if not self._ev_table.selectionModel().selectedRows():
+            self._ev_detail.setText(
+                t(
+                    "Odaberite događaj u tablici za prikaz opažanja, revizije prava i naredbe rampe.",
+                    "Select an event row to inspect its observation ID, permission revision, and barrier command.",
+                )
+            )
+        else:
+            self._on_ev_selected()
+        self._error_banner.retranslate_ui()
 
     def _selected_visit(self) -> VisitRecord | None:
         idxs = self._vis_table.selectionModel().selectedRows()

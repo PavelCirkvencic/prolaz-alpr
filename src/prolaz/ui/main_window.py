@@ -23,6 +23,14 @@ from prolaz.controller import ProlazController
 from prolaz.paths import writable_data_dir
 from prolaz.ui.evaluation_view import EvaluationView
 from prolaz.ui.events_view import EventsAndVisitsView
+from prolaz.ui.i18n import (
+    get_language,
+    load_ui_language,
+    save_ui_language,
+    set_language,
+    t,
+    translate_runtime_message,
+)
 from prolaz.ui.live_view import LiveView
 from prolaz.ui.permissions_view import PermissionsView
 from prolaz.ui.settings_view import SettingsAndDiagnosticsView
@@ -37,12 +45,42 @@ from prolaz.ui.tour_steps import (
 )
 from prolaz.ui.view_state import ViewState
 
-NAV_SECTIONS: tuple[tuple[str, str, str], ...] = (
-    ("live", "●  Uživo", "Prikaz uživo, očitanje i simulirana rampa (Ctrl+1)"),
-    ("permissions", "☰  Dopuštenja", "Popis dopuštenih registarskih oznaka (Ctrl+2)"),
-    ("events", "⏱  Prolasci", "Dnevnik događaja, boravci i izvoz (Ctrl+3)"),
-    ("evaluation", "◔  Evaluacija", "Offline evaluacija, metrike i pogreške (Ctrl+4)"),
-    ("settings", "⚙  Postavke", "Kamera, modeli, pohrana i dijagnostika (Ctrl+5)"),
+NAV_SECTIONS: tuple[tuple[str, str, str, str, str], ...] = (
+    (
+        "live",
+        "●  Uživo",
+        "●  Live",
+        "Prikaz uživo, očitanje i simulirana rampa (Ctrl+1)",
+        "Live camera feed, plate reading, and simulated barrier (Ctrl+1)",
+    ),
+    (
+        "permissions",
+        "☰  Dopuštenja",
+        "☰  Permissions",
+        "Popis dopuštenih registarskih oznaka (Ctrl+2)",
+        "Authorized license plates allowlist (Ctrl+2)",
+    ),
+    (
+        "events",
+        "⏱  Prolasci",
+        "⏱  Passages",
+        "Dnevnik događaja, boravci i izvoz (Ctrl+3)",
+        "Decision audit log, visits, and export (Ctrl+3)",
+    ),
+    (
+        "evaluation",
+        "◔  Evaluacija",
+        "◔  Evaluation",
+        "Offline evaluacija, metrike i pogreške (Ctrl+4)",
+        "Offline evaluation, metrics, and error inspector (Ctrl+4)",
+    ),
+    (
+        "settings",
+        "⚙  Postavke",
+        "⚙  Settings",
+        "Kamera, modeli, pohrana i dijagnostika (Ctrl+5)",
+        "Camera, models, storage, and diagnostics (Ctrl+5)",
+    ),
 )
 
 
@@ -68,8 +106,9 @@ class ProlazMainWindow(QMainWindow):
             if overrides_path is not None
             else writable_data_dir() / "ui_state.json"
         )
+        set_language(load_ui_language(self._ui_state_path))
 
-        self.setWindowTitle("Prolaz · ALPR laboratorij")
+        self.setWindowTitle(t("Prolaz · ALPR laboratorij", "Prolaz · ALPR Lab"))
         self.resize(1440, 900)
         self.setMinimumSize(1160, 720)
 
@@ -86,11 +125,11 @@ class ProlazMainWindow(QMainWindow):
         top_lay.setContentsMargins(16, 6, 16, 6)
         top_lay.setSpacing(12)
 
-        brand = QLabel("Prolaz · ALPR laboratorij", top_bar)
-        brand.setStyleSheet("font-size: 16px; font-weight: 700; background: transparent;")
-        top_lay.addWidget(brand)
+        self._brand_lbl = QLabel(t("Prolaz · ALPR laboratorij", "Prolaz · ALPR Lab"), top_bar)
+        self._brand_lbl.setStyleSheet("font-size: 16px; font-weight: 700; background: transparent;")
+        top_lay.addWidget(self._brand_lbl)
 
-        self._top_source_lbl = QLabel("IZVOR: NIJE POKRENUTO", top_bar)
+        self._top_source_lbl = QLabel(t("IZVOR: NIJE POKRENUTO", "SOURCE: NOT STARTED"), top_bar)
         self._top_source_lbl.setStyleSheet(
             f"color: {COLOR_TEXT_SECONDARY}; font-size: 12px; font-weight: 600; "
             f"background: {COLOR_SURFACE}; border: 1px solid {COLOR_BORDER}; "
@@ -100,23 +139,39 @@ class ProlazMainWindow(QMainWindow):
 
         top_lay.addStretch(1)
 
-        self._top_engine_lbl = QLabel("Model: pokretanje…", top_bar)
+        self._top_engine_lbl = QLabel(t("Model: pokretanje…", "Model: starting…"), top_bar)
         self._top_engine_lbl.setObjectName("MutedLabel")
         top_lay.addWidget(self._top_engine_lbl)
 
-        self._btn_tour = QPushButton("?  Vodič", top_bar)
+        self._btn_lang = QPushButton("EN" if get_language() == "hr" else "HR", top_bar)
+        self._btn_lang.setProperty("tour_id", "topbar-lang-button")
+        self._btn_lang.setToolTip(t("Prebaci sučelje na engleski (English)", "Switch interface to Croatian (Hrvatski)"))
+        self._btn_lang.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._btn_lang.setMinimumWidth(46)
+        self._btn_lang.clicked.connect(self.toggle_language)
+        top_lay.addWidget(self._btn_lang)
+
+        self._btn_tour = QPushButton(t("?  Vodič", "?  Guide"), top_bar)
         self._btn_tour.setProperty("tour_id", "topbar-tour-button")
-        self._btn_tour.setToolTip("Pokreni interaktivni vodič za trenutačni zaslon ili cijelu aplikaciju")
+        self._btn_tour.setToolTip(
+            t(
+                "Pokreni interaktivni vodič za trenutačni zaslon ili cijelu aplikaciju",
+                "Start the interactive walkthrough for the current screen or app",
+            )
+        )
         self._btn_tour.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._btn_tour.clicked.connect(self.start_current_context_tour)
         top_lay.addWidget(self._btn_tour)
 
-        sim_badge = QLabel("SIMULACIJA RAMPE", top_bar)
-        sim_badge.setObjectName("SimBadge")
-        sim_badge.setToolTip(
-            "Rampa je softverska simulacija. Aplikacija ne upravlja fizičkim vratima ni barijerom."
+        self._sim_badge = QLabel(t("SIMULACIJA RAMPE", "BARRIER SIMULATION"), top_bar)
+        self._sim_badge.setObjectName("SimBadge")
+        self._sim_badge.setToolTip(
+            t(
+                "Rampa je softverska simulacija. Aplikacija ne upravlja fizičkim vratima ni barijerom.",
+                "The barrier is software-simulated. This app does not control physical gate hardware.",
+            )
         )
-        top_lay.addWidget(sim_badge)
+        top_lay.addWidget(self._sim_badge)
         outer.addWidget(top_bar)
 
         # Tijelo: lijeva navigacijska traka + centralni stacked prikaz
@@ -135,12 +190,15 @@ class ProlazMainWindow(QMainWindow):
         self._nav_group.setExclusive(True)
         self._nav_buttons: list[QPushButton] = []
 
-        for idx, (key, label, tooltip) in enumerate(NAV_SECTIONS):
-            btn = QPushButton(label, nav_rail)
+        for idx, (key, label_hr, label_en, tip_hr, tip_en) in enumerate(NAV_SECTIONS):
+            btn = QPushButton(t(label_hr, label_en), nav_rail)
             btn.setObjectName("NavButton")
             btn.setProperty("tour_id", f"nav-{key}")
             btn.setCheckable(True)
-            btn.setToolTip(tooltip.replace(f"Ctrl+{idx + 1}", QKeySequence(f"Ctrl+{idx + 1}").toString(QKeySequence.SequenceFormat.NativeText)))
+            tip = t(tip_hr, tip_en)
+            btn.setToolTip(
+                tip.replace(f"Ctrl+{idx + 1}", QKeySequence(f"Ctrl+{idx + 1}").toString(QKeySequence.SequenceFormat.NativeText))
+            )
             btn.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             self._nav_group.addButton(btn, idx)
             nav_lay.addWidget(btn)
@@ -149,10 +207,13 @@ class ProlazMainWindow(QMainWindow):
         nav_lay.addStretch(1)
 
         shortcut_hint = QKeySequence("Ctrl+1").toString(QKeySequence.SequenceFormat.NativeText)
-        nav_hint = QLabel(f"Prečaci: {shortcut_hint} … 5\nTab za kretanje", nav_rail)
-        nav_hint.setObjectName("MutedLabel")
-        nav_hint.setWordWrap(True)
-        nav_lay.addWidget(nav_hint)
+        self._nav_hint_lbl = QLabel(
+            t(f"Prečaci: {shortcut_hint} … 5\nTab za kretanje", f"Shortcuts: {shortcut_hint} … 5\nTab to navigate"),
+            nav_rail,
+        )
+        self._nav_hint_lbl.setObjectName("MutedLabel")
+        self._nav_hint_lbl.setWordWrap(True)
+        nav_lay.addWidget(self._nav_hint_lbl)
         body.addWidget(nav_rail)
 
         # Pet stvarnih odjeljaka (UIBASE-003)
@@ -235,7 +296,66 @@ class ProlazMainWindow(QMainWindow):
 
         # Početni odjeljak je Uživo (UIBASE-002)
         self.select_section(0, trigger_contextual_tour=False)
+        self.retranslate_ui()
         self._on_view_state_changed(controller.state)
+
+    def set_ui_language(self, lang: str, *, persist: bool = True) -> None:
+        """Mijenja jezik cijelog sučelja ('hr' ili 'en') u hodu i sprema odabir."""
+        chosen = set_language(lang)
+        if persist:
+            save_ui_language(self._ui_state_path, chosen)
+        self.retranslate_ui()
+        if self._tour.is_active:
+            self._tour._apply_current_step(animate=False)
+
+    def toggle_language(self) -> None:
+        next_lang = "en" if get_language() == "hr" else "hr"
+        self.set_ui_language(next_lang, persist=True)
+        self._show_status_notice(
+            "Interface language switched to English." if next_lang == "en" else "Jezik sučelja prebačen na hrvatski."
+        )
+
+    def retranslate_ui(self) -> None:
+        """Osvježava sve tekstove glavnog prozora i svih pet podzaslona."""
+        self.setWindowTitle(t("Prolaz · ALPR laboratorij", "Prolaz · ALPR Lab"))
+        self._brand_lbl.setText(t("Prolaz · ALPR laboratorij", "Prolaz · ALPR Lab"))
+        self._btn_lang.setText("EN" if get_language() == "hr" else "HR")
+        self._btn_lang.setToolTip(
+            t("Prebaci sučelje na engleski (English)", "Switch interface to Croatian (Hrvatski)")
+        )
+        self._btn_tour.setText(t("?  Vodič", "?  Guide"))
+        self._btn_tour.setToolTip(
+            t(
+                "Pokreni interaktivni vodič za trenutačni zaslon ili cijelu aplikaciju",
+                "Start the interactive walkthrough for the current screen or app",
+            )
+        )
+        self._sim_badge.setText(t("SIMULACIJA RAMPE", "BARRIER SIMULATION"))
+        self._sim_badge.setToolTip(
+            t(
+                "Rampa je softverska simulacija. Aplikacija ne upravlja fizičkim vratima ni barijerom.",
+                "The barrier is software-simulated. This app does not control physical gate hardware.",
+            )
+        )
+        for idx, (_key, label_hr, label_en, tip_hr, tip_en) in enumerate(NAV_SECTIONS):
+            btn = self._nav_buttons[idx]
+            btn.setText(t(label_hr, label_en))
+            tip = t(tip_hr, tip_en)
+            btn.setToolTip(
+                tip.replace(f"Ctrl+{idx + 1}", QKeySequence(f"Ctrl+{idx + 1}").toString(QKeySequence.SequenceFormat.NativeText))
+            )
+        shortcut_hint = QKeySequence("Ctrl+1").toString(QKeySequence.SequenceFormat.NativeText)
+        self._nav_hint_lbl.setText(
+            t(f"Prečaci: {shortcut_hint} … 5\nTab za kretanje", f"Shortcuts: {shortcut_hint} … 5\nTab to navigate")
+        )
+        self._btn_tech_details.setText(t("Tehnički detalji", "Technical details"))
+
+        self.live_view.retranslate_ui()
+        self.permissions_view.retranslate_ui()
+        self.events_view.retranslate_ui()
+        self.evaluation_view.retranslate_ui()
+        self.settings_view.retranslate_ui()
+        self._on_view_state_changed(self._controller.state)
 
     def _switch_sub_tab(self, section_index: int, sub_tab_index: int) -> None:
         if section_index == 2:
@@ -346,22 +466,24 @@ class ProlazMainWindow(QMainWindow):
             QTimer.singleShot(0, lambda: self._nav_buttons[1].setFocus())
 
     def _show_status_notice(self, message: str) -> None:
-        self.statusBar().showMessage(message, 4500)
+        self.statusBar().showMessage(translate_runtime_message(message), 4500)
 
     def _on_view_state_changed(self, st: ViewState) -> None:
-        self._top_source_lbl.setText(st.source_label)
+        src_txt = translate_runtime_message(st.source_label)
+        mod_txt = translate_runtime_message(st.model_label)
+        self._top_source_lbl.setText(src_txt)
         if not st.model_healthy:
-            self._top_engine_lbl.setText(f"Model: greška ({st.model_label})")
-        elif st.model_ready:
-            self._top_engine_lbl.setText(f"Model: {st.model_label}")
+            self._top_engine_lbl.setText(t(f"Model: greška ({mod_txt})", f"Model: error ({mod_txt})"))
         else:
-            self._top_engine_lbl.setText(f"Model: {st.model_label}")
+            self._top_engine_lbl.setText(f"Model: {mod_txt}")
 
         disp = f"{st.displayed_fps:.1f}" if st.displayed_fps is not None else "—"
         proc = f"{st.processed_fps:.1f}" if st.processed_fps is not None else "—"
         self._sb_metrics_lbl.setText(
-            f"Prikaz: {disp} FPS  |  Obrada: {proc} FPS  |  "
-            f"Preskočeno: {st.dropped_frames}  |  {st.source_label}  |  Profil: {st.profile}"
+            t(
+                f"Prikaz: {disp} FPS  |  Obrada: {proc} FPS  |  Preskočeno: {st.dropped_frames}  |  {src_txt}  |  Profil: {st.profile}",
+                f"Display: {disp} FPS  |  Inference: {proc} FPS  |  Dropped: {st.dropped_frames}  |  {src_txt}  |  Profile: {st.profile}",
+            )
         )
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802

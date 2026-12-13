@@ -32,11 +32,11 @@ from prolaz.domain.models import (
     Direction,
     FramePacket,
     PlateObservation,
-    status_label_hr,
 )
 from prolaz.ui.barrier_widget import BarrierSimulatorWidget
 from prolaz.ui.components import CollapsibleSection, ErrorBanner, StatusPanel
 from prolaz.ui.formatting import format_score_hr, format_utc_ms_local
+from prolaz.ui.i18n import direction_label, status_label, t, translate_runtime_message
 from prolaz.ui.image_utils import bgr_to_qimage
 from prolaz.ui.table_models import ColumnSpec, RecordTableModel
 from prolaz.ui.theme import (
@@ -285,25 +285,27 @@ class LiveView(QWidget):
         ctrl_bar.setSpacing(8)
 
         self._camera_cb = QComboBox(self)
+        self._camera_raw_labels: list[str] = []
         for opt in enumerate_camera_devices(max_indices=3, probe_opencv=False):
-            self._camera_cb.addItem(opt.display_label, opt.index)
+            self._camera_raw_labels.append(opt.display_label)
+            self._camera_cb.addItem(translate_runtime_message(opt.display_label), opt.index)
         ctrl_bar.addWidget(self._camera_cb, stretch=2)
 
-        self._btn_start_cam = QPushButton("Pokreni kameru", self)
+        self._btn_start_cam = QPushButton(t("Pokreni kameru", "Start camera"), self)
         self._btn_start_cam.setObjectName("PrimaryButton")
         self._btn_start_cam.clicked.connect(self._on_start_camera)
         ctrl_bar.addWidget(self._btn_start_cam)
 
-        self._btn_stop = QPushButton("Zaustavi", self)
+        self._btn_stop = QPushButton(t("Zaustavi", "Stop"), self)
         self._btn_stop.setEnabled(False)
         self._btn_stop.clicked.connect(self._controller.stop_source)
         ctrl_bar.addWidget(self._btn_stop)
 
-        self._btn_open_img = QPushButton("Učitaj sliku…", self)
+        self._btn_open_img = QPushButton(t("Učitaj sliku…", "Open image…"), self)
         self._btn_open_img.clicked.connect(self._on_open_image)
         ctrl_bar.addWidget(self._btn_open_img)
 
-        self._btn_open_vid = QPushButton("Učitaj video…", self)
+        self._btn_open_vid = QPushButton(t("Učitaj video…", "Open video…"), self)
         self._btn_open_vid.clicked.connect(self._on_open_video)
         ctrl_bar.addWidget(self._btn_open_vid)
 
@@ -312,11 +314,11 @@ class LiveView(QWidget):
         # Jasni ULAZ | IZLAZ prekidač (UILIVE-004)
         self._dir_group = QButtonGroup(self)
         self._dir_group.setExclusive(True)
-        self._btn_entry = QPushButton("ULAZ", self)
+        self._btn_entry = QPushButton(t("ULAZ", "ENTRY"), self)
         self._btn_entry.setObjectName("DirectionToggle")
         self._btn_entry.setCheckable(True)
         self._btn_entry.setChecked(True)
-        self._btn_exit = QPushButton("IZLAZ", self)
+        self._btn_exit = QPushButton(t("IZLAZ", "EXIT"), self)
         self._btn_exit.setObjectName("DirectionToggle")
         self._btn_exit.setCheckable(True)
         self._dir_group.addButton(self._btn_entry)
@@ -345,31 +347,31 @@ class LiveView(QWidget):
 
         # Traka za ROI i zrcaljenje prikaza (UILIVE-012)
         roi_bar = QHBoxLayout()
-        self._chk_roi = QCheckBox("Aktivni ROI (80 % × 65 %)", self)
+        self._chk_roi = QCheckBox(t("Aktivni ROI (80 % × 65 %)", "Active ROI (80% × 65%)"), self)
         self._chk_roi.setChecked(True)
         self._chk_roi.toggled.connect(lambda on: self._controller.set_roi(on))
         roi_bar.addWidget(self._chk_roi)
 
-        self._btn_edit_roi = QPushButton("Označi ROI mišem", self)
+        self._btn_edit_roi = QPushButton(t("Označi ROI mišem", "Draw ROI"), self)
         self._btn_edit_roi.clicked.connect(lambda: self._video.set_roi_edit_mode(True))
         roi_bar.addWidget(self._btn_edit_roi)
 
-        self._btn_reset_roi = QPushButton("Resetiraj ROI", self)
+        self._btn_reset_roi = QPushButton(t("Resetiraj ROI", "Reset ROI"), self)
         self._btn_reset_roi.clicked.connect(lambda: self._controller.set_roi(True, DEFAULT_DEMO_ROI))
         roi_bar.addWidget(self._btn_reset_roi)
 
         roi_bar.addSpacing(8)
-        prof_lbl = QLabel("Profil:", self)
-        prof_lbl.setObjectName("MutedLabel")
-        roi_bar.addWidget(prof_lbl)
+        self._prof_lbl = QLabel(t("Profil:", "Profile:"), self)
+        self._prof_lbl.setObjectName("MutedLabel")
+        roi_bar.addWidget(self._prof_lbl)
         self._live_profile_cb = QComboBox(self)
         self._live_profile_cb.setToolTip(
             "Profil formata oznake. Model čita ASCII; dijakritici se pri ručnom unosu preslikavaju. "
             "Prihvaćen format ne jamči točno očitanje svake tablice."
         )
-        self._live_profile_cb.addItem("Opći latinični (ASCII)", "LATIN_GENERAL")
-        self._live_profile_cb.addItem("HR sva područja (34)", "HR_ALL")
-        self._live_profile_cb.addItem("HR demo (5 gradova)", "HR_DEMO")
+        self._live_profile_cb.addItem(t("Opći latinični (ASCII)", "General Latin (ASCII)"), "LATIN_GENERAL")
+        self._live_profile_cb.addItem(t("HR sva područja (34)", "HR all regions (34)"), "HR_ALL")
+        self._live_profile_cb.addItem(t("HR demo (5 gradova)", "HR demo (5 cities)"), "HR_DEMO")
         idx_prof = self._live_profile_cb.findData(self._controller.state.profile)
         if idx_prof >= 0:
             self._live_profile_cb.setCurrentIndex(idx_prof)
@@ -383,17 +385,17 @@ class LiveView(QWidget):
         left_lay.addLayout(roi_bar)
 
         # Kratki stvarni dnevnik nedavnih događaja (UILIVE-011)
-        rec_lbl = QLabel("Nedavni događaji (iz SQLite dnevnika)", self)
-        rec_lbl.setStyleSheet("font-weight: 700; font-size: 13px;")
-        left_lay.addWidget(rec_lbl)
+        self._rec_lbl = QLabel(t("Nedavni događaji (iz SQLite dnevnika)", "Recent events (SQLite log)"), self)
+        self._rec_lbl.setStyleSheet("font-weight: 700; font-size: 13px;")
+        left_lay.addWidget(self._rec_lbl)
 
         self._recent_model = RecordTableModel(
             [
-                ColumnSpec("Vrijeme", lambda r: format_utc_ms_local(r.occurred_at_ms, include_tz=False)),
-                ColumnSpec("Oznaka", lambda r: r.plate_key or "—"),
-                ColumnSpec("Smjer", lambda r: "Ulaz" if r.direction == "ENTRY" else "Izlaz"),
-                ColumnSpec("Ishod", lambda r: r.decision),
-                ColumnSpec("Razlog", lambda r: r.reason),
+                ColumnSpec(t("Vrijeme", "Time"), lambda r: format_utc_ms_local(r.occurred_at_ms, include_tz=False)),
+                ColumnSpec(t("Oznaka", "Plate"), lambda r: r.plate_key or "—"),
+                ColumnSpec(t("Smjer", "Direction"), lambda r: direction_label(r.direction)),
+                ColumnSpec(t("Ishod", "Outcome"), lambda r: r.decision),
+                ColumnSpec(t("Razlog", "Reason"), lambda r: r.reason),
             ],
             parent=self,
         )
@@ -434,9 +436,9 @@ class LiveView(QWidget):
         plate_lay.setContentsMargins(14, 12, 14, 12)
         plate_lay.setSpacing(6)
 
-        lbl_cap = QLabel("OČITANA OZNAKA", plate_card)
-        lbl_cap.setObjectName("MutedLabel")
-        plate_lay.addWidget(lbl_cap)
+        self._plate_cap_lbl = QLabel(t("OČITANA OZNAKA", "DETECTED PLATE"), plate_card)
+        self._plate_cap_lbl.setObjectName("MutedLabel")
+        plate_lay.addWidget(self._plate_cap_lbl)
 
         self._plate_box = QLabel("— — —", plate_card)
         self._plate_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -448,7 +450,7 @@ class LiveView(QWidget):
         )
         plate_lay.addWidget(self._plate_box)
 
-        self._votes_lbl = QLabel("Potvrda kroz kadrove: 0 / 5", plate_card)
+        self._votes_lbl = QLabel(t("Potvrda kroz kadrove: 0 / 5", "Frame confirmation: 0 / 5"), plate_card)
         self._votes_lbl.setObjectName("MutedLabel")
         plate_lay.addWidget(self._votes_lbl)
         decision_lay.addWidget(plate_card)
@@ -459,7 +461,7 @@ class LiveView(QWidget):
         right_lay.addWidget(decision_block)
 
         # Prijedlog za dodavanje nepoznate stabilne oznake (UILIVE-010)
-        self._btn_add_unknown = QPushButton("Dodaj dopuštenje za ovu oznaku…", self)
+        self._btn_add_unknown = QPushButton(t("Dodaj dopuštenje za ovu oznaku…", "Add permission for this plate…"), self)
         self._btn_add_unknown.setObjectName("PrimaryButton")
         self._btn_add_unknown.hide()
         self._btn_add_unknown.clicked.connect(self._on_add_unknown_clicked)
@@ -471,10 +473,13 @@ class LiveView(QWidget):
         last_lay = QVBoxLayout(last_card)
         last_lay.setContentsMargins(12, 8, 12, 8)
         last_lay.setSpacing(2)
-        last_title = QLabel("ZADNJA TRAJNA ODLUKA", self)
-        last_title.setObjectName("MutedLabel")
-        last_lay.addWidget(last_title)
-        self._last_decision_lbl = QLabel("Još nema evidentirane odluke u ovoj sesiji.", self)
+        self._last_title_lbl = QLabel(t("ZADNJA TRAJNA ODLUKA", "LAST PERSISTED DECISION"), self)
+        self._last_title_lbl.setObjectName("MutedLabel")
+        last_lay.addWidget(self._last_title_lbl)
+        self._last_decision_lbl = QLabel(
+            t("Još nema evidentirane odluke u ovoj sesiji.", "No recorded decision in this session yet."),
+            self,
+        )
         self._last_decision_lbl.setWordWrap(True)
         self._last_decision_lbl.setStyleSheet("font-weight: 600; background: transparent;")
         last_lay.addWidget(self._last_decision_lbl)
@@ -634,9 +639,9 @@ class LiveView(QWidget):
 
         badge: str | None = None
         if st.source_type == "video":
-            badge = "IZVOR: VIDEOZAPIS"
+            badge = t("IZVOR: VIDEOZAPIS", "SOURCE: VIDEO FILE")
         elif st.source_type == "image":
-            badge = "IZVOR: POJEDINAČNA SLIKA"
+            badge = t("IZVOR: POJEDINAČNA SLIKA", "SOURCE: SINGLE IMAGE")
         self._video.set_overlay_settings(
             mirror_x=st.mirror_preview,
             roi_enabled=st.roi_enabled,
@@ -668,15 +673,25 @@ class LiveView(QWidget):
             f"font-size: 30px; font-weight: 800; letter-spacing: 3px;"
         )
         if st.source_type == "image":
-            self._votes_lbl.setText("Pojedinačna slika (bez vremenske potvrde)")
+            self._votes_lbl.setText(
+                t("Pojedinačna slika (bez vremenske potvrde)", "Single image (no multi-frame consensus)")
+            )
         else:
             self._votes_lbl.setText(
-                f"Potvrda kroz kadrove: {st.current_votes} / {max(st.current_min_votes, st.current_window_size)} "
-                f"(potrebno ≥{st.current_min_votes})"
+                t(
+                    f"Potvrda kroz kadrove: {st.current_votes} / {max(st.current_min_votes, st.current_window_size)} "
+                    f"(potrebno ≥{st.current_min_votes})",
+                    f"Frame confirmation: {st.current_votes} / {max(st.current_min_votes, st.current_window_size)} "
+                    f"(required ≥{st.current_min_votes})",
+                )
             )
 
         self._status_panel.set_status(st.current_status, st.current_reason_hr)
-        self._guidance_lbl.setText(f"Savjet: {st.current_quality_guidance_hr}" if st.current_quality_guidance_hr else "")
+        self._guidance_lbl.setText(
+            f"{t('Savjet', 'Tip')}: {translate_runtime_message(st.current_quality_guidance_hr)}"
+            if st.current_quality_guidance_hr
+            else ""
+        )
 
         # Ponudi ručno dodavanje dopuštenja samo za stabilni UNKNOWN (nikad automatski!)
         show_add = (
@@ -685,42 +700,109 @@ class LiveView(QWidget):
         )
         self._btn_add_unknown.setVisible(show_add)
         if show_add:
-            self._btn_add_unknown.setText(f"Dodaj dopuštenje za „{st.current_plate_text}”…")
+            self._btn_add_unknown.setText(
+                t(
+                    f"Dodaj dopuštenje za „{st.current_plate_text}”…",
+                    f'Add permission for "{st.current_plate_text}"…',
+                )
+            )
 
         # Zadnja trajna odluka odvojena od trenutnog NO_PLATE stanja
         if st.last_decision is not None:
             ld = st.last_decision
-            dir_hr = "Ulaz" if ld.direction == Direction.ENTRY else "Izlaz"
-            tag = "MANUAL" if ld.is_manual_override else status_label_hr(ld.status)
+            dir_txt = direction_label(ld.direction)
+            tag = "MANUAL" if ld.is_manual_override else status_label(ld.status)
             self._last_decision_lbl.setText(
-                f"{ld.plate_key or '(ručno)'} · {dir_hr} · {tag}\n"
+                f"{ld.plate_key or t('(ručno)', '(manual)')} · {dir_txt} · {tag}\n"
                 f"{format_utc_ms_local(ld.occurred_at_ms)} ({ld.reason_code})"
             )
             if ld.status == AccessStatus.ALLOWED and not ld.is_manual_override:
                 self._last_decision_lbl.setStyleSheet(f"font-weight: 600; color: {COLOR_ALLOWED}; background: transparent;")
             else:
                 self._last_decision_lbl.setStyleSheet(f"font-weight: 600; color: {COLOR_TEXT_PRIMARY}; background: transparent;")
+        else:
+            self._last_decision_lbl.setText(
+                t("Još nema evidentirane odluke u ovoj sesiji.", "No recorded decision in this session yet.")
+            )
 
         # Rampa i zasebni gumb "Simuliraj prolazak"
         self._barrier_widget.update_state(st.barrier_state, st.barrier_banner_hr)
         self._btn_passage.setEnabled(st.can_confirm_passage)
         if st.can_confirm_passage and st.active_command_direction is not None:
-            dir_txt = "ULAZ" if st.active_command_direction == Direction.ENTRY else "IZLAZ"
+            dir_cap = (
+                t("ULAZ", "ENTRY")
+                if st.active_command_direction == Direction.ENTRY
+                else t("IZLAZ", "EXIT")
+            )
             pl_txt = f" ({st.active_command_plate})" if st.active_command_plate else ""
-            self._btn_passage.setText(f"✓  Simuliraj prolazak — {dir_txt}{pl_txt}")
+            self._btn_passage.setText(
+                t(
+                    f"✓  Simuliraj prolazak — {dir_cap}{pl_txt}",
+                    f"✓  Simulate passage — {dir_cap}{pl_txt}",
+                )
+            )
         else:
-            self._btn_passage.setText("✓  Simuliraj prolazak")
+            self._btn_passage.setText(t("✓  Simuliraj prolazak", "✓  Simulate passage"))
 
         # Detalji modela (skriveni iza proširivanja)
         infer_txt = f"{st.last_infer_ms:.1f} ms" if st.last_infer_ms is not None else "—"
         self._details_lbl.setText(
-            f"Sirovi OCR tekst: {st.current_raw_text or '—'}\n"
-            f"Rezultat modela (nije kalibrirana vjerojatnost): {format_score_hr(st.current_ocr_score)}\n"
-            f"Profil / prostor: {st.profile} / {st.namespace}\n"
-            f"Zadnja obrada kadra: {infer_txt} | preskočeni kadrovi: {st.dropped_frames}"
+            t(
+                f"Sirovi OCR tekst: {st.current_raw_text or '—'}\n"
+                f"Rezultat modela (nije kalibrirana vjerojatnost): {format_score_hr(st.current_ocr_score)}\n"
+                f"Profil / prostor: {st.profile} / {st.namespace}\n"
+                f"Zadnja obrada kadra: {infer_txt} | preskočeni kadrovi: {st.dropped_frames}",
+                f"Raw OCR text: {st.current_raw_text or '—'}\n"
+                f"Model score (uncalibrated): {format_score_hr(st.current_ocr_score)}\n"
+                f"Profile / namespace: {st.profile} / {st.namespace}\n"
+                f"Last inference time: {infer_txt} | dropped frames: {st.dropped_frames}",
+            )
         )
 
         if st.system_error_reason:
-            self._error_banner.show_error(st.system_error_reason)
+            self._error_banner.show_error(translate_runtime_message(st.system_error_reason))
         else:
             self._error_banner.clear_error()
+
+    def retranslate_ui(self) -> None:
+        """Osvježava sve statičke i dinamičke tekstove zaslona Uživo na aktivnom jeziku."""
+        for idx, raw_lbl in enumerate(self._camera_raw_labels):
+            if idx < self._camera_cb.count():
+                self._camera_cb.setItemText(idx, translate_runtime_message(raw_lbl))
+        self._btn_start_cam.setText(t("Pokreni kameru", "Start camera"))
+        self._btn_stop.setText(t("Zaustavi", "Stop"))
+        self._btn_open_img.setText(t("Učitaj sliku…", "Open image…"))
+        self._btn_open_vid.setText(t("Učitaj video…", "Open video…"))
+        self._btn_entry.setText(t("ULAZ", "ENTRY"))
+        self._btn_exit.setText(t("IZLAZ", "EXIT"))
+        self._chk_roi.setText(t("Aktivni ROI (80 % × 65 %)", "Active ROI (80% × 65%)"))
+        self._btn_edit_roi.setText(t("Označi ROI mišem", "Draw ROI"))
+        self._btn_reset_roi.setText(t("Resetiraj ROI", "Reset ROI"))
+        self._prof_lbl.setText(t("Profil:", "Profile:"))
+        profile_labels = {
+            "LATIN_GENERAL": t("Opći latinični (ASCII)", "General Latin (ASCII)"),
+            "HR_ALL": t("HR sva područja (34)", "HR all regions (34)"),
+            "HR_DEMO": t("HR demo (5 gradova)", "HR demo (5 cities)"),
+        }
+        for i in range(self._live_profile_cb.count()):
+            code = str(self._live_profile_cb.itemData(i))
+            if code in profile_labels:
+                self._live_profile_cb.setItemText(i, profile_labels[code])
+        self._rec_lbl.setText(t("Nedavni događaji (iz SQLite dnevnika)", "Recent events (SQLite log)"))
+        self._recent_model.set_headers(
+            [t("Vrijeme", "Time"), t("Oznaka", "Plate"), t("Smjer", "Direction"), t("Ishod", "Outcome"), t("Razlog", "Reason")]
+        )
+        self._plate_cap_lbl.setText(t("OČITANA OZNAKA", "DETECTED PLATE"))
+        self._last_title_lbl.setText(t("ZADNJA TRAJNA ODLUKA", "LAST PERSISTED DECISION"))
+        self._btn_manual_open.setText(t("Ručno otvori", "Manual open"))
+        self._btn_reset_barrier.setText(t("Resetiraj rampu", "Reset barrier"))
+        self._details.set_title(t("Detalji modela i kvalitete", "Model && quality details"))
+        self._video._placeholder_text = t(
+            "Odaberite kameru i pokrenite prepoznavanje ili učitajte sliku.",
+            "Select a camera and start recognition, or open an image.",
+        )
+        self._video.update()
+        self._status_panel.retranslate_ui()
+        self._barrier_widget.retranslate_ui()
+        self._error_banner.retranslate_ui()
+        self.apply_view_state(self._controller.state)

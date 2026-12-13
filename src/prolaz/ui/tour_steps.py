@@ -25,6 +25,8 @@ class TourStep:
     section_index: int
     title_hr: str
     body_hr: str
+    title_en: str = ""
+    body_en: str = ""
     preferred_side: str = "auto"  # auto | right | left | bottom | top
     padding_px: int = 10
     sub_tab_index: int | None = None
@@ -40,6 +42,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
             "Odaberite kameru i kliknite Pokreni kameru, ili učitajte probnu sliku/videozapis. "
             "Desno birate radi li sustav kao ULAZ ili IZLAZ."
         ),
+        title_en="Video source and direction",
+        body_en=(
+            "Select a camera and click Start camera, or open a test image or video file. "
+            "Use the right toggle to switch between ENTRY and EXIT."
+        ),
         preferred_side="bottom",
         padding_px=8,
     ),
@@ -51,6 +58,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "Prikažite registarsku tablicu na mobitelu unutar isprekidanog okvira (30–60 cm). "
             "Detekcija i OCR izvode se 100 % lokalno, bez interneta."
+        ),
+        title_en="Camera feed & recognition zone",
+        body_en=(
+            "Hold or position a license plate inside the dashed ROI frame. "
+            "Detection and OCR run 100% locally on CPU, with no cloud or internet required."
         ),
         preferred_side="right",
         padding_px=8,
@@ -64,6 +76,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
             "Sustav prikuplja više uzastopnih glasova (≥ 5) i provjerava točno podudaranje u bazi. "
             "Nepoznatu oznaku možete jednim klikom dodati u dopuštenja."
         ),
+        title_en="Multi-frame consensus & decision",
+        body_en=(
+            "The system requires multiple consistent frames (≥ 5) and an exact allowlist match in SQLite. "
+            "Unknown plates can be added to permissions with one click."
+        ),
         preferred_side="left",
         padding_px=10,
     ),
@@ -75,6 +92,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "Odobrena oznaka otvara softverski simuliranu rampu (SIMULACIJA). "
             "Klikom na Simuliraj prolazak evidentira se ulazak ili izlazak i računa trajanje boravka."
+        ),
+        title_en="Simulated barrier & passage",
+        body_en=(
+            "An authorized plate opens the software-simulated barrier (SIMULATION). "
+            "Click Simulate passage to record the entry or exit and compute visit duration."
         ),
         preferred_side="left",
         padding_px=10,
@@ -88,6 +110,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
             "Ovdje dodajete, uređujete, vremenski ograničavate ili deaktivirate registarske oznake. "
             "Deaktivacija čuva kompletnu povijest ranijih prolazaka."
         ),
+        title_en="Managing permissions",
+        body_en=(
+            "Add, edit, set validity windows, or deactivate license plates here. "
+            "Deactivation preserves the complete historical audit log."
+        ),
         preferred_side="right",
         padding_px=8,
     ),
@@ -99,6 +126,11 @@ DEFAULT_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "U lijevom izborniku pratite Prolaske/boravke (CSV/JSON izvoz), offline Evaluaciju i Postavke. "
             "Ovaj vodič uvijek možete ponovno pokrenuti klikom na ? Vodič."
+        ),
+        title_en="Passages, evaluation & help",
+        body_en=(
+            "Use the sidebar to inspect Passages & Visits (CSV/JSON export), offline Evaluation, and Settings. "
+            "You can replay this guide anytime by clicking ? Guide."
         ),
         preferred_side="bottom",
         padding_px=8,
@@ -116,6 +148,11 @@ EVENTS_TOUR_STEPS: tuple[TourStep, ...] = (
             "Kartica „Događaji (odluke)” bilježi svaku odluku sustava (odobreno, nepoznato, blokirano), "
             "dok kartica „Boravci (nakon prolaska)” prati samo stvarno potvrđene ulaske, izlaske i trajanje boravka."
         ),
+        title_en="Events vs. Visits",
+        body_en=(
+            "The Events tab logs every access decision (allowed, unknown, blocked), "
+            "while the Visits tab tracks only confirmed simulated entries, exits, and dwell duration."
+        ),
         preferred_side="bottom",
         padding_px=8,
     ),
@@ -128,6 +165,11 @@ EVENTS_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "Pretražujte zapise po oznaci, razdoblju, smjeru (Ulaz/Izlaz) ili ishodu. "
             "Gumbima „Izvezi CSV…” i „Izvezi JSON…” spremate upravo filtrirane podatke za izvještaj ili obranu."
+        ),
+        title_en="Filtering & log export",
+        body_en=(
+            "Search records by plate, time range, direction (Entry/Exit), or outcome. "
+            "Export the currently filtered log to UTF-8 CSV or JSON in one click."
         ),
         preferred_side="bottom",
         padding_px=8,
@@ -142,6 +184,11 @@ EVENTS_TOUR_STEPS: tuple[TourStep, ...] = (
             "Klikom na bilo koji redak u tablici ovdje dobivate potpuni trag: ID odluke, fizičku epizodu, "
             "reviziju dopuštenja u trenutku odluke i status naredbe simulirane rampe."
         ),
+        title_en="Decision audit trail",
+        body_en=(
+            "Select any row to view its full audit trail: decision ID, episode key, "
+            "permission revision at decision time, and simulated barrier command state."
+        ),
         preferred_side="top",
         padding_px=8,
     ),
@@ -154,6 +201,11 @@ EVENTS_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "Ovdje vidite vozila koja su trenutačno unutra (Otvoreni) i završene posjete s trajanjem. "
             "Ako vozilo nije potvrdilo izlazak, odaberite redak i kliknite „Ručno zatvori boravak…”."
+        ),
+        title_en="Visit tracking & manual close",
+        body_en=(
+            "Review vehicles currently inside (Open) and completed visits with elapsed duration. "
+            "If an exit was missed, select the open row and click Manually close visit…"
         ),
         preferred_side="bottom",
         padding_px=8,
@@ -170,6 +222,11 @@ EVALUATION_TOUR_STEPS: tuple[TourStep, ...] = (
             "Odaberite JSONL manifest i mapu slika, pa kliknite „Provjeri manifest”. "
             "Sustav prije pokretanja provjerava ispravnost putanja, anotacija, porijekla i licenci."
         ),
+        title_en="Dataset & manifest validation",
+        body_en=(
+            "Select a JSONL manifest and dataset image root, then click Validate manifest. "
+            "Paths, annotations, provenance, and license fields are checked before running."
+        ),
         preferred_side="bottom",
         padding_px=8,
     ),
@@ -181,6 +238,11 @@ EVALUATION_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "„Cijeli kadar (image_e2e)” mjeri cijeli sustav (detekcija + OCR), a „OCR-oracle” izolira samo OCR nad GT izrezom. "
             "Pokretanje radi u pozadini bez zamrzavanja sučelja i može se sigurno prekinuti."
+        ),
+        title_en="Evaluation mode & background execution",
+        body_en=(
+            "Full frame (image_e2e) measures end-to-end detection + OCR, while OCR-oracle isolates OCR on GT crops. "
+            "Runs in a background thread without blocking the UI and supports safe cancellation."
         ),
         preferred_side="bottom",
         padding_px=8,
@@ -194,6 +256,11 @@ EVALUATION_TOUR_STEPS: tuple[TourStep, ...] = (
             "Prikazuje E2E točnost, preciznost i odziv detekcije, mikro CER, pokrivenost te p50/p95 latenciju. "
             "Gumbom „Otvori spremljeni pokus…” gore desno možete učitati ranije rezultate bez ponovnog pokretanja modela."
         ),
+        title_en="Metrics summary & saved runs",
+        body_en=(
+            "Displays E2E exact match, detection precision/recall, micro CER, coverage, and p50/p95 latency. "
+            "Click Open saved run… at the top right to inspect past runs without re-running models."
+        ),
         preferred_side="bottom",
         padding_px=8,
     ),
@@ -205,6 +272,11 @@ EVALUATION_TOUR_STEPS: tuple[TourStep, ...] = (
         body_hr=(
             "Klikom na bilo koji redak u tablici s desne se strane otvara izvorna slika sa stvarnim GT okvirom (zeleno) "
             "i predikcijom modela (crveno), što olakšava analizu uzroka pogrešaka."
+        ),
+        title_en="Visual sample & error inspector",
+        body_en=(
+            "Click any row in the table to inspect the original image on the right with the ground-truth box (green) "
+            "and model prediction (red) for quick error analysis."
         ),
         preferred_side="top",
         padding_px=8,

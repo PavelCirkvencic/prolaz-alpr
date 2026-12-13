@@ -3,12 +3,12 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6%20(Qt6)-41CD52?logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![ONNX Runtime](https://img.shields.io/badge/Inference-ONNX%20Runtime%20CPU-005CED)](https://onnxruntime.ai/)
-[![Tests](https://img.shields.io/badge/pytest-171%20passed-22C55E)](#testing--code-quality)
+[![Tests](https://img.shields.io/badge/pytest-172%20passed-22C55E)](#testing--code-quality)
 [![License: MIT](https://img.shields.io/badge/Code%20License-MIT-blue.svg)](LICENSE)
 
-**Prolaz** is a local, offline-first desktop application for **Automatic License Plate Recognition (ALPR)**, temporal multi-frame confirmation, allowlist access control, software-simulated barrier operation, vehicle visit tracking, and reproducible offline evaluation — built with **Python, PySide6 (Qt Widgets), OpenCV, local ONNX Runtime (CPU), and SQLite**.
+**Prolaz** is a local, offline-first desktop application for **Automatic License Plate Recognition (ALPR)**, temporal multi-frame confirmation, allowlist access control, software-simulated barrier operation, vehicle visit tracking, and reproducible offline evaluation — built with **PySide6 (Qt Widgets), OpenCV, local ONNX Runtime (CPU), SQLite, and Python**.
 
-> **Project Context:** Developed as a 3rd-year university seminar project in *Cognitive Informatics* (Faculty project, 2026) and engineered as a complete, standalone local desktop system for macOS (Apple Silicon `arm64`). The application UI is localized in Croatian; code structure, tests, CLI, and documentation are engineered for clarity and reproducibility.
+> **Project Context:** Developed as a 3rd-year university project in *Cognitive Informatics* (2026) and engineered as a complete, standalone local desktop system for macOS (Apple Silicon `arm64`). Supports **one-click English / Croatian UI switching** right from the top bar (including all interactive Spotlight guides).
 
 ![Prolaz Live View — Real-World Snow Scene Detected and Allowed](docs/screenshots/01_live_allowed.png)
 
@@ -177,7 +177,7 @@ QT_QPA_PLATFORM=offscreen pytest -q
 ruff check src scripts tests
 ```
 
-Verified on macOS `arm64` (Python 3.11.7): **171 passed, 0 failed, 0 skipped** across unit and Qt integration tests (normalization, diacritics, temporal consensus, episode re-arming, SQLite migrations & outbox transactions, barrier simulator, visit durations, metrics, Spotlight tours, and full controller vertical flow); **`ruff check` clean (0 warnings)**.
+Verified on macOS `arm64` (Python 3.11.7): **172 passed, 0 failed, 0 skipped** across unit and Qt integration tests (normalization, diacritics, temporal consensus, episode re-arming, SQLite migrations & outbox transactions, barrier simulator, visit durations, metrics, Spotlight tours, live HR/EN localization, and full controller vertical flow); **`ruff check` clean (0 warnings)**.
 
 ---
 

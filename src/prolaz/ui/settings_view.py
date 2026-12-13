@@ -32,6 +32,7 @@ from prolaz.diagnostics import collect_diagnostics
 from prolaz.paths import model_cache_dir, resource_path, writable_data_dir, writable_log_dir
 from prolaz.ui.about_dialog import AboutDialog
 from prolaz.ui.components import ErrorBanner
+from prolaz.ui.i18n import t
 from prolaz.ui.theme import MOTION_SETTINGS
 from prolaz.vision.model_store import load_lock_file
 
@@ -124,14 +125,14 @@ class SettingsAndDiagnosticsView(QWidget):
         root.setSpacing(14)
 
         hdr = QHBoxLayout()
-        title = QLabel("Postavke i dijagnostika", self)
-        title.setObjectName("SectionTitle")
-        hdr.addWidget(title)
+        self._title_lbl = QLabel(t("Postavke i dijagnostika", "Settings & Diagnostics"), self)
+        self._title_lbl.setObjectName("SectionTitle")
+        hdr.addWidget(self._title_lbl)
         hdr.addStretch(1)
-        self._btn_replay_tour = QPushButton("?  Pokreni uvodni vodič ponovno", self)
+        self._btn_replay_tour = QPushButton(t("?  Pokreni uvodni vodič ponovno", "?  Replay intro guide"), self)
         self._btn_replay_tour.clicked.connect(self.replay_tour_requested)
         hdr.addWidget(self._btn_replay_tour)
-        self._btn_about = QPushButton("O aplikaciji i licence…", self)
+        self._btn_about = QPushButton(t("O aplikaciji i licence…", "About && licenses…"), self)
         self._btn_about.clicked.connect(self._on_open_about)
         hdr.addWidget(self._btn_about)
         root.addLayout(hdr)
@@ -140,8 +141,8 @@ class SettingsAndDiagnosticsView(QWidget):
         root.addWidget(self._error_banner)
 
         # 1. Kamera i prikaz (UISET-001)
-        cam_box = QGroupBox("Kamera i prikaz", self)
-        cam_form = QFormLayout(cam_box)
+        self._cam_box = QGroupBox(t("Kamera i prikaz", "Camera && Display"), self)
+        cam_form = QFormLayout(self._cam_box)
         self._req_actual_lbl = QLabel("—", self)
         self._req_actual_lbl.setWordWrap(True)
         cam_form.addRow("Traženo / stvarno:", self._req_actual_lbl)
@@ -155,11 +156,11 @@ class SettingsAndDiagnosticsView(QWidget):
         self._chk_reduced_motion.setChecked(MOTION_SETTINGS.reduced_motion)
         self._chk_reduced_motion.toggled.connect(self._on_reduced_motion_toggled)
         cam_form.addRow("Pristupačnost:", self._chk_reduced_motion)
-        root.addWidget(cam_box)
+        root.addWidget(self._cam_box)
 
         # 2. Modeli i profili (UISET-002)
-        mod_box = QGroupBox("Lokalni ALPR modeli i profili (ONNX CPU)", self)
-        mod_form = QFormLayout(mod_box)
+        self._mod_box = QGroupBox(t("Lokalni ALPR modeli i profili (ONNX CPU)", "Local ALPR Models && Profiles (ONNX CPU)"), self)
+        mod_form = QFormLayout(self._mod_box)
         self._profile_cb = QComboBox(self)
         self._profile_cb.addItem("balanced — YOLOv9-t 384 + CCT-S v2 global", "balanced")
         self._profile_cb.addItem("fast — YOLOv9-t 384 + CCT-XS v2 global", "fast")
@@ -189,11 +190,13 @@ class SettingsAndDiagnosticsView(QWidget):
         self._models_info_lbl = QLabel("", self)
         self._models_info_lbl.setWordWrap(True)
         mod_form.addRow("Status lokalnih težina:", self._models_info_lbl)
-        root.addWidget(mod_box)
+        root.addWidget(self._mod_box)
 
         # 3. Pohrana, putanje i backup (UISET-003, UISET-004)
-        stor_box = QGroupBox("Pohrana, korisničke putanje i sigurnosna kopija", self)
-        stor_form = QFormLayout(stor_box)
+        self._stor_box = QGroupBox(
+            t("Pohrana, korisničke putanje i sigurnosna kopija", "Storage, User Paths && Backup"), self
+        )
+        stor_form = QFormLayout(self._stor_box)
         self._paths_lbl = QLabel(
             f"Baza: {controller.domain.database.path}\n"
             f"Korisničke postavke: {self._overrides_path}\n"
@@ -224,11 +227,17 @@ class SettingsAndDiagnosticsView(QWidget):
         btn_row.addWidget(self._btn_backup)
         btn_row.addStretch(1)
         stor_form.addRow("Radnje:", btn_row)
-        root.addWidget(stor_box)
+        root.addWidget(self._stor_box)
 
         # 4. Dijagnostika sustava (UISET-005)
-        diag_box = QGroupBox("Dijagnostika sustava (bez slika i bez slanja vanjskim servisima)", self)
-        diag_lay = QVBoxLayout(diag_box)
+        self._diag_box = QGroupBox(
+            t(
+                "Dijagnostika sustava (bez slika i bez slanja vanjskim servisima)",
+                "System Diagnostics (no images, no external telemetry)",
+            ),
+            self,
+        )
+        diag_lay = QVBoxLayout(self._diag_box)
         self._diag_text = QPlainTextEdit(self)
         self._diag_text.setReadOnly(True)
         self._diag_text.setMinimumHeight(180)
@@ -243,7 +252,7 @@ class SettingsAndDiagnosticsView(QWidget):
         diag_btns.addWidget(self._btn_copy_diag)
         diag_btns.addStretch(1)
         diag_lay.addLayout(diag_btns)
-        root.addWidget(diag_box)
+        root.addWidget(self._diag_box)
 
         scroll.setWidget(content)
         outer.addWidget(scroll)
@@ -364,3 +373,69 @@ class SettingsAndDiagnosticsView(QWidget):
     def _on_open_about(self) -> None:
         dlg = AboutDialog(self)
         dlg.exec()
+
+    def retranslate_ui(self) -> None:
+        self._title_lbl.setText(t("Postavke i dijagnostika", "Settings & Diagnostics"))
+        self._btn_replay_tour.setText(t("?  Pokreni uvodni vodič ponovno", "?  Replay intro guide"))
+        self._btn_about.setText(t("O aplikaciji i licence…", "About && licenses…"))
+        self._cam_box.setTitle(t("Kamera i prikaz", "Camera && Display"))
+        self._chk_mirror.setText(
+            t(
+                "Zrcali prikaz kamere (inferencija UVIJEK koristi izvorni nezrcaljeni BGR kadar)",
+                "Mirror camera preview (inference ALWAYS uses the original unmirrored BGR frame)",
+            )
+        )
+        self._chk_reduced_motion.setText(
+            t(
+                "Smanji animacije (trenutna promjena stanja rampe)",
+                "Reduce motion (instant barrier state transitions)",
+            )
+        )
+        self._mod_box.setTitle(
+            t("Lokalni ALPR modeli i profili (ONNX CPU)", "Local ALPR Models && Profiles (ONNX CPU)")
+        )
+        self._plate_profile_cb.setItemText(
+            0,
+            t(
+                "LATIN_GENERAL — opći ASCII OCR ključ (dijakritici se preslikavaju)",
+                "LATIN_GENERAL — general ASCII OCR key (Latin diacritics folded)",
+            ),
+        )
+        self._plate_profile_cb.setItemText(
+            1,
+            t(
+                "HR_ALL — HR prefiksi, s ASCII preslikavanjem dijakritika",
+                "HR_ALL — Croatian prefixes with ASCII diacritic folding",
+            ),
+        )
+        self._plate_profile_cb.setItemText(
+            2,
+            t("HR_DEMO (ZG/ST/RI/OS/PU demonstracijski podskup)", "HR_DEMO (ZG/ST/RI/OS/PU demo subset)"),
+        )
+        self._stor_box.setTitle(
+            t("Pohrana, korisničke putanje i sigurnosna kopija", "Storage, User Paths && Backup")
+        )
+        self._chk_save_crops.setText(
+            t(
+                "Spremaj male izreze dokaza odluka (zadano isključeno)",
+                "Save small decision evidence crops (off by default)",
+            )
+        )
+        self._chk_save_video.setText(
+            t(
+                "Snimanje cijelog videa nije uključeno u ovu izvedbu",
+                "Full video recording is not enabled in this build",
+            )
+        )
+        self._btn_save_prefs.setText(t("Spremi korisničke postavke", "Save preferences"))
+        self._btn_backup.setText(t("Izradi SQLite sigurnosnu kopiju…", "Create SQLite backup…"))
+        self._diag_box.setTitle(
+            t(
+                "Dijagnostika sustava (bez slika i bez slanja vanjskim servisima)",
+                "System Diagnostics (no images, no external telemetry)",
+            )
+        )
+        self._btn_refresh_diag.setText(t("Osvježi dijagnostiku", "Refresh diagnostics"))
+        self._btn_copy_diag.setText(t("Kopiraj dijagnostiku", "Copy diagnostics"))
+        self._error_banner.retranslate_ui()
+        self._refresh_camera_summary()

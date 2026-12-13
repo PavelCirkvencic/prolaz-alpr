@@ -8,7 +8,8 @@ from PySide6.QtCore import QEasingCurve, QPointF, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from prolaz.domain.models import BARRIER_STATE_LABELS_HR, BarrierState
+from prolaz.domain.models import BarrierState
+from prolaz.ui.i18n import barrier_state_label, t, translate_runtime_message
 from prolaz.ui.theme import (
     COLOR_ALLOWED,
     COLOR_DENIED,
@@ -107,29 +108,40 @@ class BarrierSimulatorWidget(QFrame):
         root.setSpacing(6)
 
         hdr = QHBoxLayout()
-        title = QLabel("Rampa", self)
-        title.setStyleSheet("font-weight: 700; font-size: 14px; background: transparent;")
-        hdr.addWidget(title)
+        self._title_lbl = QLabel(t("Rampa", "Barrier"), self)
+        self._title_lbl.setStyleSheet("font-weight: 700; font-size: 14px; background: transparent;")
+        hdr.addWidget(self._title_lbl)
         hdr.addStretch(1)
-        sim_badge = QLabel("SIMULACIJA", self)
-        sim_badge.setObjectName("SimBadge")
-        hdr.addWidget(sim_badge)
+        self._sim_badge = QLabel(t("SIMULACIJA", "SIMULATION"), self)
+        self._sim_badge.setObjectName("SimBadge")
+        hdr.addWidget(self._sim_badge)
         root.addLayout(hdr)
 
         self._canvas = _BarrierArmCanvas(self)
         root.addWidget(self._canvas)
 
-        self._state_lbl = QLabel(BARRIER_STATE_LABELS_HR[BarrierState.CLOSED], self)
+        self._last_state: BarrierState = BarrierState.CLOSED
+        self._last_detail: str = "Čeka odobrenu oznaku i potvrdu otvaranja."
+
+        self._state_lbl = QLabel(barrier_state_label(BarrierState.CLOSED), self)
         self._state_lbl.setWordWrap(True)
         self._state_lbl.setStyleSheet("font-weight: 600; background: transparent;")
         root.addWidget(self._state_lbl)
 
-        self._detail_lbl = QLabel("Čeka odobrenu oznaku i potvrdu otvaranja.", self)
+        self._detail_lbl = QLabel(translate_runtime_message(self._last_detail), self)
         self._detail_lbl.setObjectName("MutedLabel")
         self._detail_lbl.setWordWrap(True)
         root.addWidget(self._detail_lbl)
 
     def update_state(self, state: BarrierState, detail_hr: str, *, duration_ms: int = 750) -> None:
+        self._last_state = state
+        self._last_detail = detail_hr
         self._canvas.set_barrier_state(state, duration_ms=duration_ms)
-        self._state_lbl.setText(BARRIER_STATE_LABELS_HR[state])
-        self._detail_lbl.setText(detail_hr)
+        self._state_lbl.setText(barrier_state_label(state))
+        self._detail_lbl.setText(translate_runtime_message(detail_hr))
+
+    def retranslate_ui(self) -> None:
+        self._title_lbl.setText(t("Rampa", "Barrier"))
+        self._sim_badge.setText(t("SIMULACIJA", "SIMULATION"))
+        self._state_lbl.setText(barrier_state_label(self._last_state))
+        self._detail_lbl.setText(translate_runtime_message(self._last_detail))
